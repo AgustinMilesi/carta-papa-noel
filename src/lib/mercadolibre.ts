@@ -21,8 +21,6 @@ const GENERIC_ML_IMAGE_PATTERNS = [
   /account-verification/i,
   /favicon/i,
   /mercadolibre-logo/i,
-  /Flag_Feedback/i,
-  /r\.bing\.com\/rp\//i,
 ];
 
 export function extractUrlFromSharedText(raw: string): { url: string; sharedTitle: string } {
@@ -110,7 +108,7 @@ function titleCaseSpanish(input: string): string {
       const clean = word.trim();
       if (/^[A-Z0-9]{2,6}$/.test(clean)) return clean;
       if (
-        /^(ps5|ps4|xbox|usb|led|rgb|hd|uhd|4k|5g|wifi|tv|pc|ssd|ram|gb|tb|ml|cm|mm|kg|wh|ch520|lego|nerf|hot)$/i.test(
+        /^(ps5|ps4|xbox|usb|led|rgb|hd|uhd|4k|5g|wifi|tv|pc|ssd|ram|gb|tb|ml|cm|mm|kg|lego|nerf)$/i.test(
           clean
         )
       ) {
@@ -135,8 +133,6 @@ export function parseMercadoLibreUrl(rawUrl: string): {
 
   try {
     const u = new URL(trimmed);
-
-    // If URL is already an account-verification redirect, unwrap `go=`
     const goParam = u.searchParams.get('go');
     const effectiveUrl = goParam && isValidHttpUrl(goParam) ? new URL(goParam) : u;
     const fullPath = decodeURIComponent(effectiveUrl.pathname);
@@ -202,13 +198,11 @@ interface JinaResponse {
   };
 }
 
-async function fetchJinaJson(targetUrl: string, withImages = true): Promise<JinaResponse | null> {
+async function fetchJinaJson(targetUrl: string, withImages = false): Promise<JinaResponse | null> {
   try {
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (withImages) {
-      headers['X-With-Images-Summary'] = 'true';
-    }
-    const res = await fetchWithTimeout(`https://r.jina.ai/${targetUrl}`, { headers }, 12000);
+    if (withImages) headers['X-With-Images-Summary'] = 'true';
+    const res = await fetchWithTimeout(`https://r.jina.ai/${targetUrl}`, { headers }, 11000);
     if (!res.ok) return null;
     return (await res.json()) as JinaResponse;
   } catch {
@@ -216,18 +210,9 @@ async function fetchJinaJson(targetUrl: string, withImages = true): Promise<Jina
   }
 }
 
-function upgradeBingThumb(url: string): string {
-  let out = url.replace(/([?&])w=\d+/i, '$1w=600').replace(/([?&])h=\d+/i, '$1h=600');
-  if (!/[?&]w=/i.test(out)) {
-    out += (out.includes('?') ? '&' : '?') + 'w=600&h=600&c=7';
-  }
-  return out;
-}
-
 function extractPricesFromText(text: string): string {
   const matches = text.match(/(?:ARS|AR\$|\$)\s?[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{2})?/g);
   if (!matches || matches.length === 0) return '';
-  // Normalize spacing to `$ 102.999`
   const cleaned = matches
     .map((m) =>
       m
@@ -243,45 +228,53 @@ function extractPricesFromText(text: string): string {
   return cleaned[0] || '';
 }
 
-async function fetchProductPhotosFromBing(productQuery: string): Promise<string[]> {
+async function fetchPriceFromSearch(productQuery: string, country: string): Promise<string> {
   const shortQuery = productQuery.split(/\s+/).filter(Boolean).slice(0, 6).join(' ');
-  if (!shortQuery) return [];
-  const bingUrl = `https://www.bing.com/images/search?q=${encodeURIComponent(shortQuery)}`;
-  const json = await fetchJinaJson(bingUrl, true);
-  const imgsMap = json?.data?.images || {};
-  const found: string[] = [];
-
-  for (const rawImg of Object.values(imgsMap)) {
-    if (!rawImg || !isUsableProductImage(rawImg)) continue;
-    if (/th\.bing\.com\/th\/id\//i.test(rawImg) || /mm\.bing\.net\/th/i.test(rawImg)) {
-      const upgraded = upgradeBingThumb(rawImg);
-      if (!found.includes(upgraded)) {
-        found.push(upgraded);
-      }
-    } else if (/http2\.mlstatic\.com\/D_/i.test(rawImg)) {
-      if (!found.includes(rawImg)) {
-        found.unshift(rawImg);
-      }
-    }
-    if (found.length >= 6) break;
-  }
-
-  return found;
-}
-
-async function fetchPriceAndTitleFromSearch(
-  productQuery: string,
-  country: string
-): Promise<{ priceHint: string; betterTitle: string }> {
-  const shortQuery = productQuery.split(/\s+/).filter(Boolean).slice(0, 6).join(' ');
-  if (!shortQuery) return { priceHint: '', betterTitle: '' };
-
+  if (!shortQuery) return '';
   const ddgUrl = `https://duckduckgo.com/?q=${encodeURIComponent(`${shortQuery} mercadolibre ${country}`)}`;
   const json = await fetchJinaJson(ddgUrl, false);
-  const content = json?.data?.content || '';
-  const priceHint = extractPricesFromText(content);
+  return extractPricesFromText(json?.data?.content || '');
+}
 
-  return { priceHint, betterTitle: '' };
+/**
+ * Calls our WhatsApp-compatible /api/ml-preview serverless endpoint (when hosted on Vercel or configured via env).
+ */
+async function fetchFromServerlessPreview(targetUrl: string): Promise<{
+  title: string;
+  imageUrl: string;
+  priceHint: string;
+  finalUrl: string;
+} | null> {
+  const customBase = (import.meta.env.VITE_ML_PREVIEW_API as string | undefined)?.trim();
+  const isGithubPages = window.location.hostname.endsWith('github.io');
+  const endpoint = customBase
+    ? `${customBase.replace(/\/$/, '')}?url=${encodeURIComponent(targetUrl)}`
+    : !isGithubPages
+      ? `/api/ml-preview?url=${encodeURIComponent(targetUrl)}`
+      : null;
+
+  if (!endpoint) return null;
+
+  try {
+    const res = await fetchWithTimeout(endpoint, { headers: { Accept: 'application/json' } }, 10000);
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      title?: string;
+      imageUrl?: string;
+      priceHint?: string;
+      finalUrl?: string;
+    };
+    if (!data.ok) return null;
+    return {
+      title: data.title || '',
+      imageUrl: isUsableProductImage(data.imageUrl) ? data.imageUrl! : '',
+      priceHint: data.priceHint || '',
+      finalUrl: data.finalUrl || targetUrl,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function resolveProductFromUrl(rawInput: string): Promise<ExtractedProduct> {
@@ -289,18 +282,30 @@ export async function resolveProductFromUrl(rawInput: string): Promise<Extracted
   let parsed = parseMercadoLibreUrl(rawInput);
   let title = sharedTitle || parsed.titleGuess;
   let imageUrl = '';
-  let candidateImages: string[] = [];
   let priceHint = '';
 
-  const needsRedirectExpand =
+  // Strategy 1: Native WhatsApp-UA Serverless Endpoint (/api/ml-preview on Vercel / configured Worker)
+  const serverMeta = await fetchFromServerlessPreview(cleanUrl);
+  if (serverMeta) {
+    if (serverMeta.finalUrl) {
+      const reparsed = parseMercadoLibreUrl(serverMeta.finalUrl);
+      if (!title && reparsed.titleGuess) title = reparsed.titleGuess;
+      if (!parsed.itemId && reparsed.itemId) parsed = reparsed;
+    }
+    if (serverMeta.title) title = serverMeta.title;
+    if (serverMeta.imageUrl) imageUrl = serverMeta.imageUrl;
+    if (serverMeta.priceHint) priceHint = serverMeta.priceHint;
+  }
+
+  // Strategy 2: Expand short ML links (/sec/..., /up/...) or read non-ML pages directly via r.jina.ai
+  const needsExpand =
     !title ||
     /\/(sec|up)\//i.test(cleanUrl) ||
     /meli\.la/i.test(cleanUrl) ||
-    !parsed.isMercadoLibre;
+    (!parsed.isMercadoLibre && !imageUrl);
 
-  // Step 1: If short link or non-ML site, follow redirects / read directly via r.jina.ai
-  if (needsRedirectExpand) {
-    const direct = await fetchJinaJson(cleanUrl, true);
+  if (needsExpand) {
+    const direct = await fetchJinaJson(cleanUrl, !parsed.isMercadoLibre);
     if (direct?.data) {
       const finalUrl = direct.data.finalUrl || direct.data.url || '';
       if (finalUrl) {
@@ -308,54 +313,29 @@ export async function resolveProductFromUrl(rawInput: string): Promise<Extracted
         if (!title && reparsed.titleGuess) title = reparsed.titleGuess;
         if (!parsed.itemId && reparsed.itemId) parsed = reparsed;
       }
-
       const pageTitle = (direct.data.title || '')
         .replace(/\s*[\|-]\s*Mercado\s*Libre.*$/i, '')
         .trim();
       if (pageTitle && !/^mercado\s*libre$/i.test(pageTitle) && !title) {
         title = pageTitle;
       }
-
-      if (direct.data.images) {
+      if (!imageUrl && direct.data.images) {
         for (const img of Object.values(direct.data.images)) {
-          if (isUsableProductImage(img) && !candidateImages.includes(img)) {
-            candidateImages.push(img);
+          if (isUsableProductImage(img)) {
+            imageUrl = img;
+            break;
           }
         }
-        if (candidateImages.length > 0) {
-          imageUrl = candidateImages[0];
-        }
       }
-
-      if (direct.data.content) {
-        const p = extractPricesFromText(direct.data.content);
-        if (p) priceHint = p;
+      if (!priceHint && direct.data.content) {
+        priceHint = extractPricesFromText(direct.data.content);
       }
     }
   }
 
-  // Step 2: Fetch real product photos + local price in parallel using the product title!
-  const searchQuery = title || parsed.itemId || '';
-  if (searchQuery && (!imageUrl || !priceHint)) {
-    const country = detectCountryKeyword(cleanUrl);
-    const [bingPhotos, searchMeta] = await Promise.all([
-      !imageUrl ? fetchProductPhotosFromBing(searchQuery) : Promise.resolve<string[]>([]),
-      !priceHint
-        ? fetchPriceAndTitleFromSearch(searchQuery, country)
-        : Promise.resolve({ priceHint: '', betterTitle: '' }),
-    ]);
-
-    if (bingPhotos.length > 0) {
-      candidateImages = Array.from(new Set([...candidateImages, ...bingPhotos])).slice(0, 6);
-      if (!imageUrl) imageUrl = candidateImages[0];
-    }
-
-    if (!priceHint && searchMeta.priceHint) {
-      priceHint = searchMeta.priceHint;
-    }
-    if (!title && searchMeta.betterTitle) {
-      title = searchMeta.betterTitle;
-    }
+  // Strategy 3: Real Argentine price enrichment if not yet found
+  if (!priceHint && title) {
+    priceHint = await fetchPriceFromSearch(title, detectCountryKeyword(cleanUrl));
   }
 
   const finalTitle =
@@ -365,7 +345,7 @@ export async function resolveProductFromUrl(rawInput: string): Promise<Extracted
     return {
       title: finalTitle,
       imageUrl,
-      candidateImages,
+      candidateImages: [imageUrl],
       priceHint,
       isMercadoLibre: parsed.isMercadoLibre,
       itemId: parsed.itemId,
@@ -384,8 +364,9 @@ export async function resolveProductFromUrl(rawInput: string): Promise<Extracted
     isMercadoLibre: parsed.isMercadoLibre,
     itemId: parsed.itemId,
     autoImageFound: false,
-    statusMessage:
-      'Detectamos el nombre del producto, pero no pudimos traer la foto de este link corto. Podés subir una foto o pegarla con Ctrl+V.',
+    statusMessage: priceHint
+      ? `Detectamos el nombre y el precio (${priceHint}). Para la foto exacta de Mercado Libre, subila o pegala con Ctrl+V (GitHub Pages es estático y no puede enviar el User-Agent de WhatsApp sin un servidor como Vercel/Cloudflare).`
+      : 'Detectamos el nombre del producto. Para la foto exacta de Mercado Libre, subila o pegala con Ctrl+V (GitHub Pages es estático y Mercado Libre exige un servidor con User-Agent tipo WhatsApp).',
   };
 }
 
