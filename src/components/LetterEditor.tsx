@@ -10,7 +10,6 @@ import {
   QrCode,
   Save,
   ScrollText,
-  Sparkles,
   Trash2,
   Wand2,
 } from 'lucide-react';
@@ -18,6 +17,7 @@ import { buildPublicShareUrl, saveMyLetter } from '../lib/api';
 import { FORMAL_TEMPLATES, PAPER_OPTIONS, SEAL_OPTIONS } from '../lib/templates';
 import type { LetterData, UserAccount, WishItem } from '../types';
 import { LetterPreview } from './LetterPreview';
+import { EsperanzaMosaicRibbon, StarburstEight } from './NavidadMotifs';
 import { QrShareModal } from './QrShareModal';
 import { WaxSeal } from './WaxSeal';
 import { WishModal } from './WishModal';
@@ -128,38 +128,41 @@ export function LetterEditor({
 
   return (
     <div>
-      {/* Sticky Festive Navigation Bar */}
+      {/* Sticky Emerald & Gold Navigation Bar */}
       <header className="top-nav">
         <div className="top-nav-inner">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div
+              className="pulse-gold-glow"
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: 13,
+                width: 44,
+                height: 44,
+                borderRadius: 14,
                 display: 'grid',
                 placeItems: 'center',
-                background: 'linear-gradient(135deg, #a7112a, #e22544)',
-                border: '1.5px solid #ffe494',
-                color: '#fff8dd',
-                boxShadow: '0 0 18px rgba(255, 214, 98, 0.32)',
+                background: 'linear-gradient(135deg, #9B231E, #E1251B)',
+                border: '1.5px solid #F5E1A4',
               }}
             >
-              <Sparkles size={20} />
+              <StarburstEight size={28} color="#FFFFFF" accent="#F5E1A4" />
             </div>
             <div>
               <div
                 className="font-display gold-shimmer-text"
-                style={{ fontSize: '1.12rem', fontWeight: 700, lineHeight: 1.15 }}
+                style={{ fontSize: '1.14rem', fontWeight: 700, lineHeight: 1.15 }}
               >
                 Carta a Papá Noel
               </div>
-              <div style={{ fontSize: '0.78rem', color: '#dfc9a2' }}>
-                Cuenta de <strong style={{ color: '#fff3ce' }}>{user.username}</strong>
+              <div style={{ fontSize: '0.76rem', color: '#F5E1A4' }}>
+                Cuenta de <strong style={{ color: '#FFFFFF' }}>{user.username}</strong>
                 {dirty ? (
-                  <span style={{ color: '#ffd466', marginLeft: 8 }}>• Cambios sin guardar</span>
+                  <span style={{ color: '#FFE58F', marginLeft: 8, fontWeight: 700 }}>
+                    • Cambios sin guardar
+                  </span>
                 ) : (
-                  <span style={{ color: '#8af0be', marginLeft: 8 }}>• Guardada en la nube ✓</span>
+                  <span style={{ color: '#9EF5CE', marginLeft: 8, fontWeight: 700 }}>
+                    • Guardada en la nube ✓
+                  </span>
                 )}
               </div>
             </div>
@@ -233,11 +236,13 @@ export function LetterEditor({
 
       {/* Main Split Workspace */}
       <main className="editor-workspace">
-        {/* Left Column: Formal Letter & Mercado Libre Gift Controls */}
+        {/* Left Column: Pine Emerald Editor Panel */}
         <section
           className={`festive-panel ${mobileTab === 'preview' ? 'hide-on-mobile-tab' : ''}`}
-          style={{ padding: '22px 22px 24px', display: 'grid', gap: 22 }}
+          style={{ padding: '22px 22px 24px', display: 'grid', gap: 20 }}
         >
+          <EsperanzaMosaicRibbon height={28} />
+
           {/* Section A: Mercado Libre Gifts Manager */}
           <div>
             <div
@@ -250,8 +255,8 @@ export function LetterEditor({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Gift size={19} style={{ color: '#ffe082' }} />
-                <h3 className="font-display" style={{ margin: 0, fontSize: '1.05rem', color: '#ffeaa7' }}>
+                <Gift size={19} style={{ color: '#F5E1A4' }} />
+                <h3 className="font-display" style={{ margin: 0, fontSize: '1.02rem', color: '#FFFFFF' }}>
                   Regalos de Mercado Libre
                 </h3>
               </div>
@@ -262,7 +267,7 @@ export function LetterEditor({
                   setEditingWish(null);
                   setWishModalOpen(true);
                 }}
-                style={{ padding: '8px 14px', fontSize: '0.84rem' }}
+                style={{ padding: '8px 14px', fontSize: '0.82rem' }}
               >
                 <Plus size={16} />
                 <span>Agregar Regalo</span>
@@ -272,17 +277,18 @@ export function LetterEditor({
             {letter.wishes.length === 0 ? (
               <div
                 style={{
-                  padding: '16px 14px',
+                  padding: '15px 14px',
                   borderRadius: 14,
-                  background: 'rgba(14, 4, 8, 0.55)',
-                  border: '1px dashed rgba(255, 224, 138, 0.3)',
-                  fontSize: '0.84rem',
-                  color: '#dfc9a2',
-                  lineHeight: 1.45,
+                  background: 'rgba(0, 44, 35, 0.56)',
+                  border: '1px dashed rgba(245, 225, 164, 0.45)',
+                  fontSize: '0.82rem',
+                  color: '#FFF6DE',
+                  lineHeight: 1.48,
                 }}
               >
-                Pegá links de <strong>Mercado Libre</strong> para que aparezca la foto del producto
-                en tu carta. El link queda oculto y se abre al tocar la imagen.
+                Pegá links de <strong style={{ color: '#F5E1A4' }}>Mercado Libre</strong> para que
+                aparezca la foto del producto en tu carta. El link queda oculto y se abre al tocar
+                la imagen.
               </div>
             ) : (
               <div style={{ display: 'grid', gap: 10 }}>
@@ -295,8 +301,8 @@ export function LetterEditor({
                       gap: 11,
                       padding: '9px 11px',
                       borderRadius: 14,
-                      background: 'rgba(15, 4, 9, 0.62)',
-                      border: '1px solid rgba(255, 224, 138, 0.24)',
+                      background: 'rgba(0, 44, 35, 0.65)',
+                      border: '1px solid rgba(245, 225, 164, 0.34)',
                     }}
                   >
                     <div
@@ -306,8 +312,8 @@ export function LetterEditor({
                         borderRadius: 10,
                         overflow: 'hidden',
                         flexShrink: 0,
-                        background: '#fffaf0',
-                        border: '1px solid rgba(245, 191, 73, 0.5)',
+                        background: '#ffffff',
+                        border: '1.5px solid #C9A452',
                         display: 'grid',
                         placeItems: 'center',
                       }}
@@ -320,7 +326,7 @@ export function LetterEditor({
                           style={{ width: '100%', height: '100%', objectFit: 'contain', padding: 3 }}
                         />
                       ) : (
-                        <Gift size={20} style={{ color: '#9b162c' }} />
+                        <Gift size={20} style={{ color: '#9B231E' }} />
                       )}
                     </div>
 
@@ -328,8 +334,8 @@ export function LetterEditor({
                       <div
                         style={{
                           fontWeight: 700,
-                          fontSize: '0.86rem',
-                          color: '#fff6de',
+                          fontSize: '0.84rem',
+                          color: '#FFFFFF',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -337,7 +343,7 @@ export function LetterEditor({
                       >
                         {w.title}
                       </div>
-                      <div style={{ fontSize: '0.73rem', color: '#caa97c' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#F5E1A4' }}>
                         {w.note ? w.note : 'Link oculto en la imagen ✓'}
                       </div>
                     </div>
@@ -379,7 +385,7 @@ export function LetterEditor({
                         type="button"
                         className="btn-ghost"
                         onClick={() => handleDeleteWish(w.id)}
-                        style={{ padding: '6px 8px', color: '#ff96aa' }}
+                        style={{ padding: '6px 8px', color: '#FFB4AC' }}
                         title="Quitar regalo"
                       >
                         <Trash2 size={13} />
@@ -391,18 +397,17 @@ export function LetterEditor({
             )}
           </div>
 
-          <hr style={{ border: 'none', borderTop: '1px solid rgba(255, 224, 138, 0.16)', margin: 0 }} />
+          <hr style={{ border: 'none', borderTop: '1px solid rgba(245, 225, 164, 0.25)', margin: 0 }} />
 
           {/* Section B: Formal Letter Editor */}
           <div style={{ display: 'grid', gap: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ScrollText size={19} style={{ color: '#ffe082' }} />
-              <h3 className="font-display" style={{ margin: 0, fontSize: '1.05rem', color: '#ffeaa7' }}>
+              <ScrollText size={19} style={{ color: '#F5E1A4' }} />
+              <h3 className="font-display" style={{ margin: 0, fontSize: '1.02rem', color: '#FFFFFF' }}>
                 Redacción Formal de tu Carta
               </h3>
             </div>
 
-            {/* Quick Formal Presets */}
             <div>
               <div className="festive-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Wand2 size={13} />
@@ -415,7 +420,7 @@ export function LetterEditor({
                     type="button"
                     className="btn-ghost"
                     onClick={() => applyTemplate(tpl.id)}
-                    style={{ padding: '7px 11px', fontSize: '0.78rem' }}
+                    style={{ padding: '7px 11px', fontSize: '0.76rem' }}
                   >
                     ✦ {tpl.name}
                   </button>
@@ -538,7 +543,7 @@ export function LetterEditor({
             </div>
           </div>
 
-          <hr style={{ border: 'none', borderTop: '1px solid rgba(255, 224, 138, 0.16)', margin: 0 }} />
+          <hr style={{ border: 'none', borderTop: '1px solid rgba(245, 225, 164, 0.25)', margin: 0 }} />
 
           {/* Section C: Stationery Paper & Wax Seal Style */}
           <div style={{ display: 'grid', gap: 14 }}>
@@ -556,16 +561,16 @@ export function LetterEditor({
                         padding: '9px 8px',
                         borderRadius: 12,
                         border: active
-                          ? '2px solid #ffe082'
-                          : '1px solid rgba(255, 224, 138, 0.25)',
-                        background: active ? 'rgba(255, 224, 138, 0.16)' : 'rgba(15, 4, 9, 0.55)',
-                        color: '#fff6de',
+                          ? '2px solid #F5E1A4'
+                          : '1px solid rgba(245, 225, 164, 0.3)',
+                        background: active ? 'rgba(225, 37, 27, 0.35)' : 'rgba(0, 44, 35, 0.55)',
+                        color: '#FFFFFF',
                         cursor: 'pointer',
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
                         gap: 6,
-                        fontSize: '0.75rem',
+                        fontSize: '0.73rem',
                         fontWeight: 600,
                       }}
                     >
@@ -575,7 +580,7 @@ export function LetterEditor({
                           height: 20,
                           borderRadius: 6,
                           background: opt.swatch,
-                          border: '1px solid rgba(155, 110, 35, 0.5)',
+                          border: '1px solid rgba(201, 164, 82, 0.7)',
                         }}
                       />
                       <span>{opt.label}</span>
@@ -599,16 +604,16 @@ export function LetterEditor({
                         padding: '8px 6px',
                         borderRadius: 12,
                         border: active
-                          ? '2px solid #ffe082'
-                          : '1px solid rgba(255, 224, 138, 0.22)',
-                        background: active ? 'rgba(255, 224, 138, 0.16)' : 'rgba(15, 4, 9, 0.55)',
-                        color: '#fff6de',
+                          ? '2px solid #F5E1A4'
+                          : '1px solid rgba(245, 225, 164, 0.3)',
+                        background: active ? 'rgba(225, 37, 27, 0.35)' : 'rgba(0, 44, 35, 0.55)',
+                        color: '#FFFFFF',
                         cursor: 'pointer',
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
                         gap: 4,
-                        fontSize: '0.7rem',
+                        fontSize: '0.68rem',
                         fontWeight: 600,
                       }}
                     >

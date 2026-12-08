@@ -331,8 +331,8 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
               alignItems: 'center',
               padding: 14,
               borderRadius: 16,
-              background: 'rgba(12, 3, 7, 0.55)',
-              border: '1px solid rgba(255, 224, 138, 0.24)',
+              background: 'rgba(0, 44, 35, 0.58)',
+              border: '1px solid rgba(245, 225, 164, 0.34)',
             }}
           >
             <div

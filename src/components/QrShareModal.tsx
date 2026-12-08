@@ -147,8 +147,8 @@ export function QrShareModal({
             alignItems: 'center',
             padding: 18,
             borderRadius: 18,
-            background: 'rgba(12, 3, 7, 0.56)',
-            border: '1px solid rgba(255, 224, 138, 0.28)',
+            background: 'rgba(0, 44, 35, 0.58)',
+            border: '1px solid rgba(245, 225, 164, 0.34)',
             minHeight: 320,
           }}
         >
@@ -219,8 +219,8 @@ export function QrShareModal({
             marginTop: 16,
             padding: 13,
             borderRadius: 14,
-            background: 'rgba(12, 3, 7, 0.62)',
-            border: '1px solid rgba(255, 224, 138, 0.22)',
+            background: 'rgba(0, 44, 35, 0.62)',
+            border: '1px solid rgba(245, 225, 164, 0.3)',
           }}
         >
           <div className="festive-label" style={{ marginBottom: 6 }}>

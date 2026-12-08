@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import { Gift, KeyRound, QrCode, ScrollText, Sparkles, User, Wand2 } from 'lucide-react';
+import { Gift, KeyRound, QrCode, ScrollText, Sparkles, User } from 'lucide-react';
 import { loginAccount, registerAccount } from '../lib/api';
 import type { LetterData, UserAccount } from '../types';
+import {
+  DiamondSparkle,
+  EsperanzaMosaicRibbon,
+  LayeredGoldStar,
+  StarburstEight,
+} from './NavidadMotifs';
 
 interface AuthScreenProps {
   onAuthenticated: (user: UserAccount, letter: LetterData) => void;
@@ -48,115 +54,134 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
   return (
     <main className="auth-page">
-      <div className="auth-hero-badge">
-        <Sparkles size={15} />
-        <span>Correo Mágico Oficial del Polo Norte · Navidad 2026</span>
+      {/* Signature Navidad Esperanza Editorial Lockup */}
+      <div style={{ textAlign: 'center', marginBottom: 26, maxWidth: 740 }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
+          <DiamondSparkle size={18} color="#F5E1A4" className="star-pulse-2" />
+          <StarburstEight size={50} color="#FFFFFF" accent="#F5E1A4" className="star-pulse-1" />
+          <DiamondSparkle size={18} color="#F5E1A4" className="star-pulse-2" />
+        </div>
+
+        <div
+          style={{
+            fontSize: '0.82rem',
+            fontWeight: 700,
+            letterSpacing: '0.32em',
+            textTransform: 'uppercase',
+            color: '#F5E1A4',
+            marginBottom: 4,
+          }}
+        >
+          ESCRIBIENDO LA
+        </div>
+
+        <h1
+          className="font-display gold-shimmer-text"
+          style={{
+            fontSize: 'clamp(2.55rem, 6vw, 4.35rem)',
+            lineHeight: 1.04,
+            margin: '0 0 8px',
+            letterSpacing: '0.03em',
+          }}
+        >
+          Navidad
+        </h1>
+
+        <div
+          style={{
+            fontSize: '0.92rem',
+            fontWeight: 700,
+            letterSpacing: '0.2em',
+            textTransform: 'uppercase',
+            color: '#FFFFFF',
+          }}
+        >
+          CON <span style={{ fontWeight: 800, color: '#F5E1A4' }}>MAGIA Y ESPERANZA</span> · CARTA A
+          PAPÁ NOEL
+        </div>
       </div>
 
       <div className="auth-shell">
-        {/* Left: Sparkling Christmas Presentation */}
+        {/* Left: Editorial Storytelling + Geometric Mosaic Ribbon + 3 Pillars */}
         <section>
-          <h1
-            className="font-display gold-shimmer-text"
-            style={{
-              fontSize: 'clamp(2.1rem, 4.4vw, 3.35rem)',
-              lineHeight: 1.12,
-              margin: '0 0 14px',
-            }}
-          >
-            Tu Carta Brillante a Papá Noel
-          </h1>
+          <EsperanzaMosaicRibbon height={44} />
 
           <p
             className="font-formal"
             style={{
-              fontSize: 'clamp(1.22rem, 2.2vw, 1.5rem)',
+              fontSize: 'clamp(1.25rem, 2.2vw, 1.52rem)',
               lineHeight: 1.48,
-              color: '#f9e6c0',
-              margin: '0 0 18px',
+              color: '#FFF9EC',
+              margin: '20px 0 6px',
             }}
           >
-            Redactá una carta formal y mágica llena de detalles dorados, agregá tus deseos de{' '}
-            <strong style={{ color: '#ffe694' }}>Mercado Libre</strong> mostrando directamente la
-            foto del producto, editala cuando quieras y descargá un{' '}
-            <strong style={{ color: '#ffe694' }}>código QR navideño</strong> listo para pegar en tu
-            sobre de Navidad.
+            Redactá tu <strong style={{ color: '#F5E1A4' }}>carta formal a Papá Noel</strong> en
+            un pergamino lleno de luz, agregá tus deseos de{' '}
+            <strong style={{ color: '#F5E1A4' }}>Mercado Libre</strong> mostrando directamente la
+            foto clickeable de cada regalo y descargá una{' '}
+            <strong style={{ color: '#F5E1A4' }}>tarjeta QR navideña</strong> lista para pegar en tu
+            sobre.
           </p>
 
-          <div className="auth-feature-list">
-            <div className="auth-feature-item">
-              <div className="auth-feature-icon">
-                <ScrollText size={19} />
+          {/* 3 Navidad Esperanza Editorial Pillars: COMPARTIR · MAGIA · ESPERANZA */}
+          <div className="auth-pillars-grid">
+            <div className="pillar-card">
+              <div className="pillar-title">
+                <ScrollText size={14} />
+                <span>MAGIA</span>
               </div>
-              <div>
-                <div style={{ fontWeight: 700, color: '#fff5d8', fontSize: '0.95rem' }}>
-                  Carta Formal con Pergamino y Sello de Lacre
-                </div>
-                <div style={{ fontSize: '0.84rem', color: '#dfc9a2', marginTop: 2 }}>
-                  Plantillas formales, encabezados del Polo Norte, papeles brillantes y sellos de
-                  lacre personalizables.
-                </div>
+              <div className="pillar-desc">
+                Carta formal editable con sellos de lacre, papeles dorados y plantillas navideñas.
               </div>
             </div>
 
-            <div className="auth-feature-item">
-              <div className="auth-feature-icon">
-                <Gift size={19} />
+            <div className="pillar-card">
+              <div className="pillar-title">
+                <Gift size={14} />
+                <span>ESPERANZA</span>
               </div>
-              <div>
-                <div style={{ fontWeight: 700, color: '#fff5d8', fontSize: '0.95rem' }}>
-                  Regalos de Mercado Libre con Foto Clickeable
-                </div>
-                <div style={{ fontSize: '0.84rem', color: '#dfc9a2', marginTop: 2 }}>
-                  Pegás el link y se muestra solo la foto del producto enmarcado en oro: el enlace no
-                  se ve, pero te lleva al tocar la imagen.
-                </div>
+              <div className="pillar-desc">
+                Pegá links de Mercado Libre: se muestra solo la foto y el link se abre al tocarla.
               </div>
             </div>
 
-            <div className="auth-feature-item">
-              <div className="auth-feature-icon">
-                <QrCode size={19} />
+            <div className="pillar-card">
+              <div className="pillar-title">
+                <QrCode size={14} />
+                <span>COMPARTIR</span>
               </div>
-              <div>
-                <div style={{ fontWeight: 700, color: '#fff5d8', fontSize: '0.95rem' }}>
-                  Tarjeta QR Lista para el Sobre de Navidad
-                </div>
-                <div style={{ fontSize: '0.84rem', color: '#dfc9a2', marginTop: 2 }}>
-                  Guardada en base de datos en la nube. Al escanear el QR, se abre un sobre
-                  navideño brillante con tu carta siempre actualizada.
-                </div>
+              <div className="pillar-desc">
+                Tarjeta QR lista para el sobre de Navidad que abre un sobre animado con tu carta.
               </div>
             </div>
           </div>
         </section>
 
-        {/* Right: Simple Account Creation / Login Card */}
+        {/* Right: Pine Emerald Pantone 336 C Account Card */}
         <section className="festive-panel" style={{ padding: '28px 26px' }}>
           <div style={{ textAlign: 'center', marginBottom: 18 }}>
             <div
               className="pulse-gold-glow"
               style={{
-                width: 56,
-                height: 56,
+                width: 60,
+                height: 60,
                 borderRadius: '50%',
                 margin: '0 auto 12px',
                 display: 'grid',
                 placeItems: 'center',
-                background: 'linear-gradient(135deg, #a7112a, #e22544)',
-                border: '2px solid #ffe494',
-                color: '#fff8dd',
+                background: 'linear-gradient(135deg, #9B231E, #E1251B)',
+                border: '2px solid #F5E1A4',
               }}
             >
-              <Wand2 size={26} />
+              <LayeredGoldStar size={34} />
             </div>
             <h2
               className="font-display"
-              style={{ margin: 0, fontSize: '1.3rem', color: '#ffe9a8' }}
+              style={{ margin: 0, fontSize: '1.26rem', color: '#FFFFFF' }}
             >
-              {mode === 'register' ? 'Crear tu Cuenta Navideña' : 'Entrar a tu Carta'}
+              {mode === 'register' ? 'Crear tu Cuenta' : 'Abrir tu Carta'}
             </h2>
-            <p style={{ margin: '6px 0 0', fontSize: '0.85rem', color: '#dfc9a2' }}>
+            <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: '#F5E1A4' }}>
               Simple y rápido: solo un nombre y una contraseña.
             </p>
           </div>
@@ -201,7 +226,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                     left: 13,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    color: '#e7bf67',
+                    color: '#F5E1A4',
                     pointerEvents: 'none',
                   }}
                 />
@@ -232,7 +257,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                     left: 13,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    color: '#e7bf67',
+                    color: '#F5E1A4',
                     pointerEvents: 'none',
                   }}
                 />
@@ -258,10 +283,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 style={{
                   padding: '10px 13px',
                   borderRadius: 12,
-                  background: 'rgba(185, 22, 48, 0.28)',
-                  border: '1px solid rgba(255, 130, 150, 0.5)',
-                  color: '#ffdce2',
-                  fontSize: '0.86rem',
+                  background: 'rgba(225, 37, 27, 0.34)',
+                  border: '1px solid #F5E1A4',
+                  color: '#FFFFFF',
+                  fontSize: '0.84rem',
                   lineHeight: 1.4,
                 }}
               >
@@ -273,13 +298,13 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               type="submit"
               className="btn-gold"
               disabled={loading}
-              style={{ width: '100%', padding: '13px 20px', fontSize: '0.98rem', marginTop: 4 }}
+              style={{ width: '100%', padding: '13px 20px', fontSize: '0.94rem', marginTop: 4 }}
             >
               <Sparkles size={18} />
               <span>
                 {loading
                   ? mode === 'register'
-                    ? 'Preparando tu pergamino...'
+                    ? 'Preparando tu carta...'
                     : 'Abriendo tu carta...'
                   : mode === 'register'
                     ? 'Crear Cuenta y Escribir Carta'
@@ -292,13 +317,13 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             style={{
               margin: '16px 0 0',
               textAlign: 'center',
-              fontSize: '0.78rem',
-              color: 'rgba(235, 210, 168, 0.72)',
+              fontSize: '0.75rem',
+              color: 'rgba(245, 225, 164, 0.86)',
               lineHeight: 1.45,
             }}
           >
-            Tu carta y tus regalos se guardan en una base de datos segura para que puedas volver a
-            editarlos en cualquier momento.
+            Tu carta y tus regalos se guardan en nuestra base de datos segura para editarlos cuando
+            quieras.
           </p>
         </section>
       </div>

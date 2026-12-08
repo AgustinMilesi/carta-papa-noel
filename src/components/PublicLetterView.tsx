@@ -3,6 +3,7 @@ import { ArrowLeft, Loader2, MailOpen, Sparkles, Wand2 } from 'lucide-react';
 import { fetchPublicLetter } from '../lib/api';
 import type { LetterData } from '../types';
 import { LetterPreview } from './LetterPreview';
+import { DiamondSparkle, EsperanzaMosaicRibbon, StarburstEight } from './NavidadMotifs';
 import { WaxSeal } from './WaxSeal';
 
 interface PublicLetterViewProps {
@@ -56,11 +57,11 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
     return (
       <main className="envelope-stage">
         <div className="festive-panel" style={{ padding: '36px 32px', textAlign: 'center', maxWidth: 420 }}>
-          <Loader2 size={32} style={{ color: '#ffe082', marginBottom: 12 }} />
-          <div className="font-display" style={{ fontSize: '1.15rem', color: '#ffeaa7' }}>
+          <Loader2 size={32} className="spin" style={{ color: '#F5E1A4', marginBottom: 12 }} />
+          <div className="font-display" style={{ fontSize: '1.15rem', color: '#FFFFFF' }}>
             Buscando el sobre en el trineo...
           </div>
-          <p style={{ fontSize: '0.86rem', color: '#dfc9a2', margin: '8px 0 0' }}>
+          <p style={{ fontSize: '0.84rem', color: '#F5E1A4', margin: '8px 0 0' }}>
             Conectando con el Correo del Polo Norte ✨
           </p>
         </div>
@@ -72,11 +73,11 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
     return (
       <main className="envelope-stage">
         <div className="festive-panel" style={{ padding: '36px 30px', textAlign: 'center', maxWidth: 460 }}>
-          <Sparkles size={32} style={{ color: '#ffe082', marginBottom: 10 }} />
-          <h2 className="font-display" style={{ margin: '0 0 10px', color: '#ffeaa7' }}>
+          <StarburstEight size={42} color="#FFFFFF" accent="#F5E1A4" style={{ marginBottom: 10 }} />
+          <h2 className="font-display" style={{ margin: '0 0 10px', color: '#FFFFFF' }}>
             Carta no encontrada
           </h2>
-          <p style={{ color: '#dfc9a2', fontSize: '0.92rem', margin: '0 0 22px' }}>
+          <p style={{ color: '#F5E1A4', fontSize: '0.9rem', margin: '0 0 22px' }}>
             {error || 'Este código QR no corresponde a ninguna carta guardada.'}
           </p>
           <button type="button" className="btn-gold" onClick={onGoHome}>
@@ -88,7 +89,7 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
     );
   }
 
-  // Stage 1: Glittering Sealed Christmas Envelope
+  // Stage 1: Glittering Emerald & Gold Sealed Envelope with Navidad Esperanza Mosaic
   if (envelopeState !== 'opened') {
     return (
       <main className="envelope-stage">
@@ -101,24 +102,34 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
           className={`sealed-envelope ${envelopeState === 'opening' ? 'envelope-opening' : ''}`}
         >
           <div style={{ position: 'relative', zIndex: 2 }}>
+            <div style={{ marginBottom: 18 }}>
+              <EsperanzaMosaicRibbon height={26} />
+            </div>
+
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+              <DiamondSparkle size={14} color="#F5E1A4" className="star-pulse-2" />
+              <StarburstEight size={38} color="#FFFFFF" accent="#F5E1A4" className="star-pulse-1" />
+              <DiamondSparkle size={14} color="#F5E1A4" className="star-pulse-2" />
+            </div>
+
             <div
               style={{
-                fontSize: '0.74rem',
-                letterSpacing: '0.2em',
+                fontSize: '0.72rem',
+                letterSpacing: '0.24em',
                 textTransform: 'uppercase',
-                color: '#ffe394',
-                fontWeight: 700,
-                marginBottom: 8,
+                color: '#F5E1A4',
+                fontWeight: 800,
+                marginBottom: 6,
               }}
             >
-              ✦ Para: Papá Noel · Polo Norte ✦
+              PARA: PAPÁ NOEL · POLO NORTE
             </div>
 
             <h1
               className="font-display gold-shimmer-text"
               style={{
                 margin: '0 0 8px',
-                fontSize: 'clamp(1.75rem, 4.2vw, 2.55rem)',
+                fontSize: 'clamp(1.78rem, 4.2vw, 2.55rem)',
                 lineHeight: 1.15,
               }}
             >
@@ -128,9 +139,9 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
             <div
               className="font-script"
               style={{
-                fontSize: 'clamp(1.8rem, 3.8vw, 2.4rem)',
-                color: '#fff2cc',
-                marginBottom: 24,
+                fontSize: 'clamp(1.85rem, 3.8vw, 2.45rem)',
+                color: '#FFF6DC',
+                marginBottom: 22,
               }}
             >
               De: {letter.sender_name || 'Con mucha ilusión'}
@@ -141,7 +152,7 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
                 display: 'inline-flex',
                 padding: 10,
                 borderRadius: '50%',
-                marginBottom: 24,
+                marginBottom: 22,
               }}
               className="pulse-gold-glow"
             >
@@ -153,7 +164,7 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
                 type="button"
                 className="btn-gold"
                 onClick={handleOpenEnvelope}
-                style={{ padding: '14px 30px', fontSize: '1.02rem' }}
+                style={{ padding: '14px 30px', fontSize: '0.98rem' }}
               >
                 <MailOpen size={19} />
                 <span>Abrir Carta Mágica ✨</span>
@@ -163,8 +174,8 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
             <p
               style={{
                 margin: '16px 0 0',
-                fontSize: '0.8rem',
-                color: 'rgba(255, 236, 194, 0.8)',
+                fontSize: '0.79rem',
+                color: '#F5E1A4',
               }}
             >
               {letter.wishes.length > 0
@@ -193,7 +204,7 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
       style={{
         maxWidth: 920,
         margin: '0 auto',
-        padding: '66px 18px 64px',
+        padding: '104px 18px 64px',
       }}
     >
       <div
