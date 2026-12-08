@@ -157,8 +157,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
           </div>
         </section>
 
-        {/* Right: Pine Emerald Pantone 336 C Account Card */}
-        <section className="festive-panel" style={{ padding: '28px 26px' }}>
+        {/* Right: Layered Hand-Cut Pine Emerald Account Card */}
+        <div className="paper-stack">
+          <span
+            className="washi-tape washi-gold"
+            style={{ top: -10, right: 26, transform: 'rotate(7deg)' }}
+            aria-hidden="true"
+          />
+          <section className="festive-panel" style={{ padding: '28px 26px' }}>
           <div style={{ textAlign: 'center', marginBottom: 18 }}>
             <div
               className="pulse-gold-glow"
@@ -226,7 +232,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                     left: 13,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    color: '#F5E1A4',
+                    color: '#9B231E',
                     pointerEvents: 'none',
                   }}
                 />
@@ -257,7 +263,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                     left: 13,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    color: '#F5E1A4',
+                    color: '#9B231E',
                     pointerEvents: 'none',
                   }}
                 />
@@ -325,7 +331,8 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             Tu carta y tus regalos se guardan en nuestra base de datos segura para editarlos cuando
             quieras.
           </p>
-        </section>
+          </section>
+        </div>
       </div>
     </main>
   );

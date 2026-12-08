@@ -212,7 +212,13 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Agregar regalo de Mercado Libre">
-      <div className="festive-panel modal-card">
+      <div className="paper-stack" style={{ width: '100%', maxWidth: 660 }}>
+        <span
+          className="washi-tape washi-gold"
+          style={{ top: -9, right: 32, transform: 'rotate(5deg)' }}
+          aria-hidden="true"
+        />
+        <div className="festive-panel modal-card">
         <div
           style={{
             display: 'flex',
@@ -254,7 +260,7 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
                     left: 12,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    color: '#e7bf67',
+                    color: '#9B231E',
                     pointerEvents: 'none',
                   }}
                 />
@@ -552,6 +558,7 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
             </div>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );

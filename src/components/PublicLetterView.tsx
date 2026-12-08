@@ -98,9 +98,15 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
           <span>Correo Expreso del Polo Norte</span>
         </div>
 
-        <section
-          className={`sealed-envelope ${envelopeState === 'opening' ? 'envelope-opening' : ''}`}
-        >
+        <div className="sealed-envelope-wrap">
+          <span
+            className="washi-tape washi-crimson"
+            style={{ top: -10, right: 34, transform: 'rotate(6deg)' }}
+            aria-hidden="true"
+          />
+          <section
+            className={`sealed-envelope ${envelopeState === 'opening' ? 'envelope-opening' : ''}`}
+          >
           <div style={{ position: 'relative', zIndex: 2 }}>
             <div style={{ marginBottom: 18 }}>
               <EsperanzaMosaicRibbon height={26} />
@@ -185,7 +191,8 @@ export function PublicLetterView({ slug, isOwnSession, onGoHome }: PublicLetterV
                 : 'Tocá el sello para abrir y leer la carta de Navidad.'}
             </p>
           </div>
-        </section>
+          </section>
+        </div>
 
         <div style={{ marginTop: 22 }}>
           <button type="button" className="btn-ghost" onClick={onGoHome}>

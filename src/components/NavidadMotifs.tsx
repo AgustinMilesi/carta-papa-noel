@@ -261,9 +261,9 @@ export function EsperanzaMosaicRibbon({ height = 38 }: { height?: number }) {
         width: '100%',
         height,
         overflow: 'hidden',
-        borderRadius: 12,
-        border: '1px solid rgba(245, 225, 164, 0.45)',
-        boxShadow: '0 6px 20px rgba(70, 10, 8, 0.35), 0 0 18px rgba(245, 225, 164, 0.16)',
+        clipPath:
+          'polygon(0.5% 4%, 25% 0%, 54% 3%, 82% 0%, 99.6% 5%, 100% 54%, 99.4% 96%, 71% 100%, 38% 96%, 0.4% 99%, 0% 48%)',
+        filter: 'drop-shadow(0 4px 10px rgba(64, 8, 6, 0.32))',
       }}
       aria-hidden="true"
     >

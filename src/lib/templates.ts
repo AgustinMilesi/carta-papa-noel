@@ -1,65 +1,64 @@
-import type { PaperStyle, SealStyle, WishPriority } from '../types';
+import type { LetterData, PaperStyle, SealStyle, WishPriority } from '../types';
 
-export interface FormalTemplate {
-  id: string;
-  name: string;
-  badge: string;
-  salutation: string;
-  intro: string;
-  body: string;
-  closing: string;
+export const LETTER_PLACEHOLDER_EXAMPLE = `Buenos Aires, Diciembre de 2026
+
+Estimado y Querido Papá Noel:
+
+Espero que esta carta te encuentre muy bien en el Polo Norte, junto a tus renos y duendes. Me dirijo a vos con mucho respeto y toda la ilusión de esta Navidad.
+
+Este año me esforcé por dar lo mejor de mí y compartir lindos momentos con las personas que quiero. Con mucho cariño te dejo abajo los regalos que me harían muy feliz encontrar bajo el árbol.
+
+Te agradezco de corazón por mantener viva la magia de cada Nochebuena. Te voy a dejar algo rico junto al arbolito para tu viaje.
+
+Con cariño y gratitud,
+Tu nombre`;
+
+const LEGACY_DEFAULT_INTRO =
+  'Espero que esta carta te encuentre muy bien en el Polo Norte, rodeado de nieve brillante, tus renos y el incansable taller de los duendes. Me dirijo a vos con mucha ilusión y respeto al acercarse esta Nochebuena tan especial.';
+const LEGACY_DEFAULT_BODY =
+  'Durante todo este año me esforcé por dar lo mejor de mí, compartir lindos momentos con las personas que quiero y aprender de cada desafío. Con toda humildad, te dejo abajo una pequeña selección de deseos que me harían muy feliz encontrar junto al árbol de Navidad.';
+
+/**
+ * Unifies legacy multi-field letters into a single clean text string.
+ * If an older account still has only our untouched factory default text,
+ * returns '' so the user sees the disappearing grey placeholder instead of having to erase it.
+ */
+export function getUnifiedLetterText(letter: LetterData): string {
+  const intro = (letter.intro || '').trim();
+  const body = (letter.body || '').trim();
+  const closing = (letter.closing || '').trim();
+  const salutation = (letter.salutation || '').trim();
+
+  // Detect untouched legacy factory defaults
+  if (intro === LEGACY_DEFAULT_INTRO && body === LEGACY_DEFAULT_BODY) {
+    return '';
+  }
+
+  // New unified format stores everything in `body` with empty `intro`/`closing`
+  if (!intro && !closing) {
+    return body;
+  }
+
+  // Combine custom legacy fields gracefully without losing user text
+  const parts: string[] = [];
+  if (salutation) parts.push(salutation);
+  if (intro) parts.push(intro);
+  if (body) parts.push(body);
+  if (closing) parts.push(closing);
+  return parts.join('\n\n');
 }
 
-export const FORMAL_TEMPLATES: FormalTemplate[] = [
-  {
-    id: 'clasica-formal',
-    name: 'Clásica Formal',
-    badge: 'Elegante y respetuosa',
-    salutation: 'Estimado y Querido Papá Noel,',
-    intro:
-      'Espero que esta carta te encuentre muy bien en el Polo Norte, rodeado de nieve brillante, tus fieles renos y el incansable taller de los duendes. Me dirijo a vos con profundo respeto y toda la ilusión que trae esta Nochebuena.',
-    body:
-      'A lo largo de este año me esforcé por dar lo mejor de mí, cuidar a las personas que amo y crecer con cada aprendizaje. Con mucha humildad, te comparto a continuación algunos deseos especiales que me llenarían de alegría encontrar bajo el árbol de Navidad.',
-    closing:
-      'Te agradezco de corazón por mantener viva la magia navideña en cada hogar del mundo. Te dejaré algo delicioso junto al arbolito para vos y tus renos en su largo recorrido nocturno. Te deseo una Nochebuena llena de paz y estrellas.',
-  },
-  {
-    id: 'poetica-brillante',
-    name: 'Poética Navideña',
-    badge: 'Mágica y emotiva',
-    salutation: 'Muy Querido Papá Noel del Polo Norte,',
-    intro:
-      'Mientras las luces doradas del árbol iluminan la casa y diciembre nos envuelve en su magia, tomo pluma y papel para escribirte con el corazón lleno de esperanza y gratitud.',
-    body:
-      'Este año estuvo lleno de momentos inolvidables, desafíos superados y sueños que siguieron creciendo como chispas de luz. Si tu trineo tiene un pequeño espacio entre tantas estrellas, estos son los regalos que me harían sonreír esta Navidad:',
-    closing:
-      'Más allá de cualquier obsequio, mi mayor deseo es salud, unión y felicidad para mi familia y amigos. Que la estrella de Belén guíe tu trineo con suavidad por el cielo estrellado.',
-  },
-  {
-    id: 'gratitud-hogar',
-    name: 'Gratitud y Deseos',
-    badge: 'Cálida y sincera',
-    salutation: 'Apreciado Papá Noel,',
-    intro:
-      'Recibe un cordial y afectuoso saludo desde mi hogar en estas fechas tan esperadas. Antes de pedirte cualquier presente, deseo agradecerte por cada sonrisa que regalás en Nochebuena.',
-    body:
-      'He trabajado con dedicación y compromiso durante todo el año, buscando ser una mejor persona día tras día. Con ilusión y cariño, dejo detalladas mis peticiones navideñas en la galería de regalos adjunta a esta carta:',
-    closing:
-      'Confío en tu generosidad y en el encanto único de la Navidad. Te envío un abrazo enorme para vos, Mamá Noel y cada duende de tu taller.',
-  },
-];
-
 export const SEAL_OPTIONS: { id: SealStyle; label: string; subtitle: string }[] = [
-  { id: 'gold-santa', label: 'Sello Real Dorado', subtitle: 'Oro bruñido' },
-  { id: 'crimson-star', label: 'Estrella Carmesí', subtitle: 'Lacre rubí' },
-  { id: 'emerald-holly', label: 'Muérdago Esmeralda', subtitle: 'Verde bosque' },
-  { id: 'royal-snowflake', label: 'Copo Celestial', subtitle: 'Zafiro polar' },
+  { id: 'gold-santa', label: 'Sello Real Dorado', subtitle: 'Dorado' },
+  { id: 'crimson-star', label: 'Estrella Escarlata', subtitle: 'Rojo' },
+  { id: 'emerald-holly', label: 'Muérdago Pino', subtitle: 'Pino' },
+  { id: 'royal-snowflake', label: 'Estrella Menta', subtitle: 'Menta' },
 ];
 
 export const PAPER_OPTIONS: { id: PaperStyle; label: string; swatch: string }[] = [
-  { id: 'parchment', label: 'Pergamino Dorado', swatch: 'linear-gradient(135deg, #fff9e8, #f2dfb6)' },
-  { id: 'velvet-ivory', label: 'Marfil Imperial', swatch: 'linear-gradient(135deg, #fffdf9, #f7ece4)' },
-  { id: 'starlight-cream', label: 'Crema Estrellada', swatch: 'linear-gradient(135deg, #fbf7ef, #eadcc2)' },
+  { id: 'parchment', label: 'Pergamino', swatch: 'linear-gradient(135deg, #fffdf4, #f5e1a4)' },
+  { id: 'velvet-ivory', label: 'Marfil', swatch: 'linear-gradient(135deg, #ffffff, #f6e7d8)' },
+  { id: 'starlight-cream', label: 'Crema Pino', swatch: 'linear-gradient(135deg, #fdfaf2, #e5dec5)' },
 ];
 
 export const PRIORITY_LABELS: Record<

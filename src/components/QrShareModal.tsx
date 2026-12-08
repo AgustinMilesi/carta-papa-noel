@@ -89,7 +89,13 @@ export function QrShareModal({
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Compartir QR para el sobre de Navidad">
-      <div className="festive-panel modal-card" style={{ maxWidth: 720 }}>
+      <div className="paper-stack" style={{ width: '100%', maxWidth: 720 }}>
+        <span
+          className="washi-tape washi-crimson"
+          style={{ top: -9, left: 32, transform: 'rotate(-5deg)' }}
+          aria-hidden="true"
+        />
+        <div className="festive-panel modal-card" style={{ maxWidth: 720 }}>
         <div
           style={{
             display: 'flex',
@@ -261,6 +267,7 @@ export function QrShareModal({
             Al escanear este QR con la cámara del celular, se abrirá un sobre navideño sellado con tu
             carta y los regalos listos para tocar la foto.
           </span>
+        </div>
         </div>
       </div>
     </div>

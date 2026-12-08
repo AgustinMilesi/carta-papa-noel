@@ -11,10 +11,14 @@ import {
   Save,
   ScrollText,
   Trash2,
-  Wand2,
 } from 'lucide-react';
 import { buildPublicShareUrl, saveMyLetter } from '../lib/api';
-import { FORMAL_TEMPLATES, PAPER_OPTIONS, SEAL_OPTIONS } from '../lib/templates';
+import {
+  getUnifiedLetterText,
+  LETTER_PLACEHOLDER_EXAMPLE,
+  PAPER_OPTIONS,
+  SEAL_OPTIONS,
+} from '../lib/templates';
 import type { LetterData, UserAccount, WishItem } from '../types';
 import { LetterPreview } from './LetterPreview';
 import { EsperanzaMosaicRibbon, StarburstEight } from './NavidadMotifs';
@@ -37,7 +41,15 @@ export function LetterEditor({
   onToast,
   onOpenPublicPreview,
 }: LetterEditorProps) {
-  const [letter, setLetter] = useState<LetterData>(initialLetter);
+  const [letter, setLetter] = useState<LetterData>(() => ({
+    ...initialLetter,
+    salutation: '',
+    intro: '',
+    closing: '',
+    body: getUnifiedLetterText(initialLetter),
+    sender_name: initialLetter.sender_name || user.username,
+    signature: initialLetter.signature || user.username,
+  }));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
@@ -51,22 +63,17 @@ export function LetterEditor({
     setDirty(true);
   };
 
-  const applyTemplate = (templateId: string) => {
-    const tpl = FORMAL_TEMPLATES.find((t) => t.id === templateId);
-    if (!tpl) return;
-    setLetter((prev) => ({
-      ...prev,
-      salutation: tpl.salutation,
-      intro: tpl.intro,
-      body: tpl.body,
-      closing: tpl.closing,
-    }));
-    setDirty(true);
-    onToast(`Plantilla “${tpl.name}” aplicada. ¡No olvides guardar!`);
-  };
-
   const handleSaveLetter = async (overrideLetter?: LetterData): Promise<boolean> => {
-    const payload = overrideLetter || letter;
+    const source = overrideLetter || letter;
+    const payload: LetterData = {
+      ...source,
+      salutation: '',
+      intro: '',
+      closing: '',
+      sender_name: source.sender_name || user.username,
+      signature: source.signature || user.username,
+    };
+
     setSaving(true);
     try {
       const res = await saveMyLetter(payload);
@@ -74,7 +81,13 @@ export function LetterEditor({
         onToast(res.error || 'No se pudo guardar la carta.', 'error');
         return false;
       }
-      setLetter(res.letter);
+      setLetter({
+        ...res.letter,
+        salutation: '',
+        intro: '',
+        closing: '',
+        body: getUnifiedLetterText(res.letter),
+      });
       setDirty(false);
       onToast('¡Tu carta navideña se guardó en la base de datos! ✨');
       return true;
@@ -128,506 +141,416 @@ export function LetterEditor({
 
   return (
     <div>
-      {/* Sticky Emerald & Gold Navigation Bar */}
+      {/* Compact Hand-Cut Cardstock Top Bar */}
       <header className="top-nav">
-        <div className="top-nav-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div
-              className="pulse-gold-glow"
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 14,
-                display: 'grid',
-                placeItems: 'center',
-                background: 'linear-gradient(135deg, #9B231E, #E1251B)',
-                border: '1.5px solid #F5E1A4',
-              }}
-            >
-              <StarburstEight size={28} color="#FFFFFF" accent="#F5E1A4" />
-            </div>
-            <div>
-              <div
-                className="font-display gold-shimmer-text"
-                style={{ fontSize: '1.14rem', fontWeight: 700, lineHeight: 1.15 }}
+        <div className="top-nav-wrap">
+          <div className="top-nav-inner">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flex: '1 1 210px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div
+                  style={{
+                    width: 38,
+                    height: 38,
+                    flexShrink: 0,
+                    display: 'grid',
+                    placeItems: 'center',
+                    background: 'linear-gradient(135deg, #9B231E, #E1251B)',
+                    clipPath: 'polygon(10% 0%, 92% 4%, 100% 88%, 88% 100%, 4% 94%, 0% 12%)',
+                  }}
+                >
+                  <StarburstEight size={24} color="#FFFFFF" accent="#F5E1A4" />
+                </div>
+                <div>
+                  <div
+                    className="font-display gold-shimmer-text"
+                    style={{ fontSize: '1.02rem', fontWeight: 700, lineHeight: 1.12 }}
+                  >
+                    Carta a Papá Noel
+                  </div>
+                  <div style={{ fontSize: '0.73rem', color: '#F5E1A4' }}>
+                    <strong style={{ color: '#FFFFFF' }}>{user.username}</strong>
+                    {dirty ? (
+                      <span style={{ color: '#FFE58F', marginLeft: 6, fontWeight: 700 }}>
+                        • Sin guardar
+                      </span>
+                    ) : (
+                      <span style={{ color: '#9EF5CE', marginLeft: 6, fontWeight: 700 }}>
+                        • Guardada ✓
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={onLogout}
+                title="Cerrar sesión"
+                aria-label="Cerrar sesión"
+                style={{ padding: '7px 10px' }}
               >
-                Carta a Papá Noel
-              </div>
-              <div style={{ fontSize: '0.76rem', color: '#F5E1A4' }}>
-                Cuenta de <strong style={{ color: '#FFFFFF' }}>{user.username}</strong>
-                {dirty ? (
-                  <span style={{ color: '#FFE58F', marginLeft: 8, fontWeight: 700 }}>
-                    • Cambios sin guardar
-                  </span>
-                ) : (
-                  <span style={{ color: '#9EF5CE', marginLeft: 8, fontWeight: 700 }}>
-                    • Guardada en la nube ✓
-                  </span>
-                )}
-              </div>
+                <LogOut size={15} />
+              </button>
             </div>
-          </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 9 }}>
-            <button
-              type="button"
-              className="btn-gold"
-              onClick={() => handleSaveLetter()}
-              disabled={saving}
-              style={{ padding: '10px 18px' }}
-            >
-              <Save size={16} />
-              <span>{saving ? 'Guardando...' : 'Guardar Carta'}</span>
-            </button>
+            <div className="nav-actions-row">
+              <button
+                type="button"
+                className="btn-gold"
+                onClick={() => handleSaveLetter()}
+                disabled={saving}
+              >
+                <Save size={15} />
+                <span>{saving ? 'Guardando...' : 'Guardar'}</span>
+              </button>
 
-            <button
-              type="button"
-              className="btn-ruby"
-              onClick={handleOpenQr}
-              style={{ padding: '10px 18px' }}
-            >
-              <QrCode size={16} />
-              <span>QR para el Sobre</span>
-            </button>
+              <button type="button" className="btn-ruby" onClick={handleOpenQr}>
+                <QrCode size={15} />
+                <span>QR Sobre</span>
+              </button>
 
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={async () => {
-                if (dirty) await handleSaveLetter();
-                onOpenPublicPreview(letter.share_slug);
-              }}
-              title="Ver cómo se abre tu carta al escanear el QR"
-            >
-              <Eye size={16} />
-              <span>Ver Sobre</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={onLogout}
-              title="Cerrar sesión"
-              style={{ padding: '10px 12px' }}
-            >
-              <LogOut size={16} />
-            </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={async () => {
+                  if (dirty) await handleSaveLetter();
+                  onOpenPublicPreview(letter.share_slug);
+                }}
+                title="Ver cómo se abre tu sobre al escanear el QR"
+              >
+                <Eye size={15} />
+                <span>Sobre</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* Mobile View Switcher */}
-      <div className="mobile-view-tabs" style={{ paddingLeft: 6, paddingRight: 6 }}>
+      {/* Hand-Cut Folder Tabs for Mobile */}
+      <div className="mobile-view-tabs">
         <button
           type="button"
           className={`auth-tab ${mobileTab === 'edit' ? 'active' : ''}`}
           onClick={() => setMobileTab('edit')}
         >
-          Editar Carta y Regalos
+          ✎ Escribir Carta
         </button>
         <button
           type="button"
           className={`auth-tab ${mobileTab === 'preview' ? 'active' : ''}`}
           onClick={() => setMobileTab('preview')}
         >
-          Vista Previa Brillante
+          ✦ Ver Carta
         </button>
       </div>
 
       {/* Main Split Workspace */}
       <main className="editor-workspace">
-        {/* Left Column: Pine Emerald Editor Panel */}
-        <section
-          className={`festive-panel ${mobileTab === 'preview' ? 'hide-on-mobile-tab' : ''}`}
-          style={{ padding: '22px 22px 24px', display: 'grid', gap: 20 }}
-        >
-          <EsperanzaMosaicRibbon height={28} />
+        {/* Left Column: Layered Hand-Cut Emerald Paper Editor */}
+        <div className={`paper-stack ${mobileTab === 'preview' ? 'hide-on-mobile-tab' : ''}`}>
+          <span
+            className="washi-tape washi-mint"
+            style={{ top: -9, right: 24, transform: 'rotate(5deg)' }}
+            aria-hidden="true"
+          />
 
-          {/* Section A: Mercado Libre Gifts Manager */}
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                marginBottom: 12,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Gift size={19} style={{ color: '#F5E1A4' }} />
-                <h3 className="font-display" style={{ margin: 0, fontSize: '1.02rem', color: '#FFFFFF' }}>
-                  Regalos de Mercado Libre
-                </h3>
-              </div>
-              <button
-                type="button"
-                className="btn-gold"
-                onClick={() => {
-                  setEditingWish(null);
-                  setWishModalOpen(true);
-                }}
-                style={{ padding: '8px 14px', fontSize: '0.82rem' }}
-              >
-                <Plus size={16} />
-                <span>Agregar Regalo</span>
-              </button>
-            </div>
+          <section
+            className="festive-panel"
+            style={{ padding: '22px 20px 24px', display: 'grid', gap: 20 }}
+          >
+            <EsperanzaMosaicRibbon height={26} />
 
-            {letter.wishes.length === 0 ? (
+            {/* 1. SINGLE LETTER TEXTAREA WITH DISAPPEARING GREY EXAMPLE */}
+            <div>
               <div
                 style={{
-                  padding: '15px 14px',
-                  borderRadius: 14,
-                  background: 'rgba(0, 44, 35, 0.56)',
-                  border: '1px dashed rgba(245, 225, 164, 0.45)',
-                  fontSize: '0.82rem',
-                  color: '#FFF6DE',
-                  lineHeight: 1.48,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  marginBottom: 10,
                 }}
               >
-                Pegá links de <strong style={{ color: '#F5E1A4' }}>Mercado Libre</strong> para que
-                aparezca la foto del producto en tu carta. El link queda oculto y se abre al tocar
-                la imagen.
-              </div>
-            ) : (
-              <div style={{ display: 'grid', gap: 10 }}>
-                {letter.wishes.map((w, idx) => (
-                  <div
-                    key={w.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 11,
-                      padding: '9px 11px',
-                      borderRadius: 14,
-                      background: 'rgba(0, 44, 35, 0.65)',
-                      border: '1px solid rgba(245, 225, 164, 0.34)',
-                    }}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <ScrollText size={18} style={{ color: '#F5E1A4' }} />
+                  <h3
+                    className="font-display"
+                    style={{ margin: 0, fontSize: '1.02rem', color: '#FFFFFF' }}
                   >
+                    Tu Carta a Papá Noel
+                  </h3>
+                </div>
+                <span style={{ fontSize: '0.7rem', color: '#F5E1A4', fontWeight: 600 }}>
+                  Empezá a escribir directo
+                </span>
+              </div>
+
+              <div className="letter-sheet-wrapper">
+                <span
+                  className="washi-tape washi-crimson"
+                  style={{ top: -10, left: 18, width: 64, height: 18, transform: 'rotate(-4deg)' }}
+                  aria-hidden="true"
+                />
+                <textarea
+                  id="ed-letter-unified"
+                  aria-label="Escribí tu carta formal a Papá Noel"
+                  className="letter-sheet-textarea"
+                  placeholder={LETTER_PLACEHOLDER_EXAMPLE}
+                  value={letter.body}
+                  onChange={(e) => updateField('body', e.target.value)}
+                  maxLength={6000}
+                />
+              </div>
+            </div>
+
+            {/* 2. MERCADO LIBRE WISHES */}
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  marginBottom: 12,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Gift size={18} style={{ color: '#F5E1A4' }} />
+                  <h3
+                    className="font-display"
+                    style={{ margin: 0, fontSize: '1rem', color: '#FFFFFF' }}
+                  >
+                    Regalos de Mercado Libre
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  className="btn-gold"
+                  onClick={() => {
+                    setEditingWish(null);
+                    setWishModalOpen(true);
+                  }}
+                  style={{ padding: '8px 14px 8px 20px', fontSize: '0.8rem' }}
+                >
+                  <Plus size={15} />
+                  <span>Agregar Regalo</span>
+                </button>
+              </div>
+
+              {letter.wishes.length === 0 ? (
+                <div
+                  style={{
+                    padding: '13px 14px',
+                    background: 'rgba(0, 44, 35, 0.62)',
+                    border: '1.5px dashed rgba(245, 225, 164, 0.45)',
+                    fontSize: '0.8rem',
+                    color: '#FFF6DE',
+                    lineHeight: 1.48,
+                  }}
+                >
+                  Pegá links de <strong style={{ color: '#F5E1A4' }}>Mercado Libre</strong>: se
+                  muestra solo la foto del producto como recorte navideño y el link se abre al
+                  tocar la imagen.
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: 9 }}>
+                  {letter.wishes.map((w, idx) => (
                     <div
+                      key={w.id}
                       style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 10,
-                        overflow: 'hidden',
-                        flexShrink: 0,
-                        background: '#ffffff',
-                        border: '1.5px solid #C9A452',
-                        display: 'grid',
-                        placeItems: 'center',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '8px 10px',
+                        backgroundColor: '#FFF9EC',
+                        color: '#361712',
+                        clipPath:
+                          'polygon(1% 2%, 52% 0%, 99% 2%, 100% 54%, 99% 98%, 48% 100%, 0.8% 98%, 0% 46%)',
+                        filter: 'drop-shadow(0 4px 8px rgba(0, 38, 30, 0.3))',
                       }}
                     >
-                      {w.imageUrl ? (
-                        <img
-                          src={w.imageUrl}
-                          alt={w.title}
-                          referrerPolicy="no-referrer"
-                          style={{ width: '100%', height: '100%', objectFit: 'contain', padding: 3 }}
-                        />
-                      ) : (
-                        <Gift size={20} style={{ color: '#9B231E' }} />
-                      )}
-                    </div>
-
-                    <div style={{ minWidth: 0, flex: 1 }}>
                       <div
                         style={{
-                          fontWeight: 700,
-                          fontSize: '0.84rem',
-                          color: '#FFFFFF',
-                          whiteSpace: 'nowrap',
+                          width: 44,
+                          height: 44,
                           overflow: 'hidden',
-                          textOverflow: 'ellipsis',
+                          flexShrink: 0,
+                          background: '#ffffff',
+                          border: '1.5px solid #C9A452',
+                          display: 'grid',
+                          placeItems: 'center',
                         }}
                       >
-                        {w.title}
+                        {w.imageUrl ? (
+                          <img
+                            src={w.imageUrl}
+                            alt={w.title}
+                            referrerPolicy="no-referrer"
+                            style={{ width: '100%', height: '100%', objectFit: 'contain', padding: 2 }}
+                          />
+                        ) : (
+                          <Gift size={18} style={{ color: '#9B231E' }} />
+                        )}
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: '#F5E1A4' }}>
-                        {w.note ? w.note : 'Link oculto en la imagen ✓'}
+
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div
+                          style={{
+                            fontWeight: 800,
+                            fontSize: '0.82rem',
+                            color: '#361712',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {w.title}
+                        </div>
+                        <div style={{ fontSize: '0.71rem', color: '#006853', fontWeight: 600 }}>
+                          {w.note ? w.note : 'Link oculto en la foto ✓'}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() => handleMoveWish(idx, -1)}
+                          disabled={idx === 0}
+                          style={{ padding: '5px 6px' }}
+                          title="Subir"
+                        >
+                          <ArrowUp size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() => handleMoveWish(idx, 1)}
+                          disabled={idx === letter.wishes.length - 1}
+                          style={{ padding: '5px 6px' }}
+                          title="Bajar"
+                        >
+                          <ArrowDown size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() => {
+                            setEditingWish(w);
+                            setWishModalOpen(true);
+                          }}
+                          style={{ padding: '5px 7px' }}
+                          title="Editar regalo"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() => handleDeleteWish(w.id)}
+                          style={{ padding: '5px 7px', color: '#9B231E' }}
+                          title="Quitar regalo"
+                        >
+                          <Trash2 size={13} />
+                        </button>
                       </div>
                     </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <button
-                        type="button"
-                        className="btn-ghost"
-                        onClick={() => handleMoveWish(idx, -1)}
-                        disabled={idx === 0}
-                        style={{ padding: '6px 7px' }}
-                        title="Subir"
-                      >
-                        <ArrowUp size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-ghost"
-                        onClick={() => handleMoveWish(idx, 1)}
-                        disabled={idx === letter.wishes.length - 1}
-                        style={{ padding: '6px 7px' }}
-                        title="Bajar"
-                      >
-                        <ArrowDown size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-ghost"
-                        onClick={() => {
-                          setEditingWish(w);
-                          setWishModalOpen(true);
-                        }}
-                        style={{ padding: '6px 8px' }}
-                        title="Editar regalo"
-                      >
-                        <Pencil size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-ghost"
-                        onClick={() => handleDeleteWish(w.id)}
-                        style={{ padding: '6px 8px', color: '#FFB4AC' }}
-                        title="Quitar regalo"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <hr style={{ border: 'none', borderTop: '1px solid rgba(245, 225, 164, 0.25)', margin: 0 }} />
-
-          {/* Section B: Formal Letter Editor */}
-          <div style={{ display: 'grid', gap: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ScrollText size={19} style={{ color: '#F5E1A4' }} />
-              <h3 className="font-display" style={{ margin: 0, fontSize: '1.02rem', color: '#FFFFFF' }}>
-                Redacción Formal de tu Carta
-              </h3>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <div>
-              <div className="festive-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Wand2 size={13} />
-                <span>Plantillas Formales (opcional)</span>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                {FORMAL_TEMPLATES.map((tpl) => (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    className="btn-ghost"
-                    onClick={() => applyTemplate(tpl.id)}
-                    style={{ padding: '7px 11px', fontSize: '0.76rem' }}
-                  >
-                    ✦ {tpl.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            {/* 3. COMPACT PAPER & WAX SEAL SWATCHES */}
+            <div
+              style={{
+                display: 'grid',
+                gap: 12,
+                paddingTop: 12,
+                borderTop: '1px dashed rgba(245, 225, 164, 0.34)',
+              }}
+            >
               <div>
-                <label className="festive-label" htmlFor="ed-city">
-                  Ciudad / Lugar
-                </label>
-                <input
-                  id="ed-city"
-                  type="text"
-                  className="festive-input"
-                  value={letter.city}
-                  onChange={(e) => updateField('city', e.target.value)}
-                  maxLength={100}
-                />
-              </div>
-              <div>
-                <label className="festive-label" htmlFor="ed-date">
-                  Fecha formal
-                </label>
-                <input
-                  id="ed-date"
-                  type="text"
-                  className="festive-input"
-                  value={letter.letter_date}
-                  onChange={(e) => updateField('letter_date', e.target.value)}
-                  maxLength={80}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="festive-label" htmlFor="ed-salutation">
-                Encabezado / Saludo formal
-              </label>
-              <input
-                id="ed-salutation"
-                type="text"
-                className="festive-input"
-                value={letter.salutation}
-                onChange={(e) => updateField('salutation', e.target.value)}
-                maxLength={160}
-              />
-            </div>
-
-            <div>
-              <label className="festive-label" htmlFor="ed-intro">
-                Párrafo de apertura
-              </label>
-              <textarea
-                id="ed-intro"
-                className="festive-textarea"
-                rows={3}
-                value={letter.intro}
-                onChange={(e) => updateField('intro', e.target.value)}
-                maxLength={3000}
-              />
-            </div>
-
-            <div>
-              <label className="festive-label" htmlFor="ed-body">
-                Cuerpo de la carta y peticiones
-              </label>
-              <textarea
-                id="ed-body"
-                className="festive-textarea"
-                rows={4}
-                value={letter.body}
-                onChange={(e) => updateField('body', e.target.value)}
-                maxLength={6000}
-              />
-            </div>
-
-            <div>
-              <label className="festive-label" htmlFor="ed-closing">
-                Despedida formal y agradecimiento
-              </label>
-              <textarea
-                id="ed-closing"
-                className="festive-textarea"
-                rows={3}
-                value={letter.closing}
-                onChange={(e) => updateField('closing', e.target.value)}
-                maxLength={3000}
-              />
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <div>
-                <label className="festive-label" htmlFor="ed-sender">
-                  Tu nombre (Remitente)
-                </label>
-                <input
-                  id="ed-sender"
-                  type="text"
-                  className="festive-input"
-                  value={letter.sender_name}
-                  onChange={(e) => updateField('sender_name', e.target.value)}
-                  maxLength={100}
-                />
-              </div>
-              <div>
-                <label className="festive-label" htmlFor="ed-sign">
-                  Firma manuscrita
-                </label>
-                <input
-                  id="ed-sign"
-                  type="text"
-                  className="festive-input"
-                  value={letter.signature}
-                  onChange={(e) => updateField('signature', e.target.value)}
-                  maxLength={160}
-                />
-              </div>
-            </div>
-          </div>
-
-          <hr style={{ border: 'none', borderTop: '1px solid rgba(245, 225, 164, 0.25)', margin: 0 }} />
-
-          {/* Section C: Stationery Paper & Wax Seal Style */}
-          <div style={{ display: 'grid', gap: 14 }}>
-            <div>
-              <div className="festive-label">Papel de la Carta</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                {PAPER_OPTIONS.map((opt) => {
-                  const active = letter.paper_style === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => updateField('paper_style', opt.id)}
-                      style={{
-                        padding: '9px 8px',
-                        borderRadius: 12,
-                        border: active
-                          ? '2px solid #F5E1A4'
-                          : '1px solid rgba(245, 225, 164, 0.3)',
-                        background: active ? 'rgba(225, 37, 27, 0.35)' : 'rgba(0, 44, 35, 0.55)',
-                        color: '#FFFFFF',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: 6,
-                        fontSize: '0.73rem',
-                        fontWeight: 600,
-                      }}
-                    >
-                      <span
+                <div className="festive-label">Papel de la Carta</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                  {PAPER_OPTIONS.map((opt) => {
+                    const active = letter.paper_style === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => updateField('paper_style', opt.id)}
                         style={{
-                          width: 34,
-                          height: 20,
-                          borderRadius: 6,
-                          background: opt.swatch,
-                          border: '1px solid rgba(201, 164, 82, 0.7)',
+                          padding: '8px 6px',
+                          border: 'none',
+                          background: active ? '#E1251B' : '#FFF9EC',
+                          color: active ? '#FFFFFF' : '#361712',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 5,
+                          fontSize: '0.72rem',
+                          fontWeight: 800,
+                          clipPath:
+                            'polygon(3% 4%, 97% 0%, 100% 94%, 95% 100%, 2% 96%, 0% 8%)',
+                          filter: 'drop-shadow(0 3px 6px rgba(0, 38, 30, 0.28))',
                         }}
-                      />
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
+                      >
+                        <span
+                          style={{
+                            width: 32,
+                            height: 16,
+                            background: opt.swatch,
+                            border: '1px solid #C9A452',
+                          }}
+                        />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="festive-label">Sello de Lacre</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                  {SEAL_OPTIONS.map((seal) => {
+                    const active = letter.seal_style === seal.id;
+                    return (
+                      <button
+                        key={seal.id}
+                        type="button"
+                        onClick={() => updateField('seal_style', seal.id)}
+                        style={{
+                          padding: '7px 4px',
+                          border: 'none',
+                          background: active ? '#E1251B' : '#FFF9EC',
+                          color: active ? '#FFFFFF' : '#361712',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 3,
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                          clipPath:
+                            'polygon(4% 2%, 96% 4%, 100% 96%, 94% 100%, 3% 97%, 0% 6%)',
+                          filter: 'drop-shadow(0 3px 6px rgba(0, 38, 30, 0.28))',
+                        }}
+                      >
+                        <WaxSeal style={seal.id} size={38} />
+                        <span>{seal.subtitle}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
+          </section>
+        </div>
 
-            <div>
-              <div className="festive-label">Sello de Lacre Navideño</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                {SEAL_OPTIONS.map((seal) => {
-                  const active = letter.seal_style === seal.id;
-                  return (
-                    <button
-                      key={seal.id}
-                      type="button"
-                      onClick={() => updateField('seal_style', seal.id)}
-                      style={{
-                        padding: '8px 6px',
-                        borderRadius: 12,
-                        border: active
-                          ? '2px solid #F5E1A4'
-                          : '1px solid rgba(245, 225, 164, 0.3)',
-                        background: active ? 'rgba(225, 37, 27, 0.35)' : 'rgba(0, 44, 35, 0.55)',
-                        color: '#FFFFFF',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: 4,
-                        fontSize: '0.68rem',
-                        fontWeight: 600,
-                      }}
-                    >
-                      <WaxSeal style={seal.id} size={42} />
-                      <span style={{ textAlign: 'center', lineHeight: 1.15 }}>{seal.subtitle}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Right Column: Live Sparkling Formal Parchment Preview */}
+        {/* Right Column: Live Hand-Cut Parchment Letter Preview */}
         <section className={mobileTab === 'edit' ? 'hide-on-mobile-tab' : ''}>
           <LetterPreview
             letter={letter}
