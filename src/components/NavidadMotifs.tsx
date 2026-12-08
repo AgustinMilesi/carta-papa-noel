@@ -118,114 +118,132 @@ export function HangingOrnamentsGarland() {
         />
 
         {/* Ornament 1: Mint & Emerald Striped Sphere */}
-        <g transform="translate(72, 10)" className="ornament-sway-1">
-          <line x1="0" y1="0" x2="0" y2="24" stroke="#F5E1A4" strokeWidth="1.4" />
-          <rect x="-6" y="22" width="12" height="6" rx="2" fill="#C9A452" />
-          <clipPath id="clipOrb1">
-            <circle cx="0" cy="48" r="20" />
-          </clipPath>
-          <g clipPath="url(#clipOrb1)">
-            <circle cx="0" cy="48" r="20" fill="#48A888" />
-            <rect x="-22" y="34" width="44" height="6" fill="#006853" />
-            <rect x="-22" y="45" width="44" height="7" fill="#F5E1A4" />
-            <rect x="-22" y="57" width="44" height="6" fill="#006853" />
+        <g transform="translate(72, 10)">
+          <g className="ornament-sway-1">
+            <line x1="0" y1="0" x2="0" y2="24" stroke="#F5E1A4" strokeWidth="1.4" />
+            <rect x="-6" y="22" width="12" height="6" rx="2" fill="#C9A452" />
+            <clipPath id="clipOrb1">
+              <circle cx="0" cy="48" r="20" />
+            </clipPath>
+            <g clipPath="url(#clipOrb1)">
+              <circle cx="0" cy="48" r="20" fill="#48A888" />
+              <rect x="-22" y="34" width="44" height="6" fill="#006853" />
+              <rect x="-22" y="45" width="44" height="7" fill="#F5E1A4" />
+              <rect x="-22" y="57" width="44" height="6" fill="#006853" />
+            </g>
+            <circle cx="0" cy="48" r="20" fill="none" stroke="rgba(255,255,255,0.34)" strokeWidth="1" />
           </g>
-          <circle cx="0" cy="48" r="20" fill="none" stroke="rgba(255,255,255,0.34)" strokeWidth="1" />
         </g>
 
         {/* Twinkling 8-ray star left */}
-        <g transform="translate(154, 28)" filter="url(#sparkGlow)" className="star-pulse-1">
-          <path d="M0 -13 L1.8 -1.8 L13 0 L1.8 1.8 L0 13 L-1.8 1.8 L-13 0 L-1.8 -1.8 Z" fill="#FFFFFF" />
-          <path d="M-7 -7 L0 -2 L7 -7 L2 0 L7 7 L0 2 L-7 7 L-2 0 Z" fill="#F5E1A4" />
+        <g transform="translate(154, 28)" filter="url(#sparkGlow)">
+          <g className="star-pulse-1">
+            <path d="M0 -13 L1.8 -1.8 L13 0 L1.8 1.8 L0 13 L-1.8 1.8 L-13 0 L-1.8 -1.8 Z" fill="#FFFFFF" />
+            <path d="M-7 -7 L0 -2 L7 -7 L2 0 L7 7 L0 2 L-7 7 L-2 0 Z" fill="#F5E1A4" />
+          </g>
         </g>
 
         {/* Ornament 2: Golden Onion Finial with Crimson Diamond Windows */}
-        <g transform="translate(232, 12)" className="ornament-sway-2">
-          <line x1="0" y1="0" x2="0" y2="18" stroke="#F5E1A4" strokeWidth="1.4" />
-          <path
-            d="M0 18 C6 29, 22 35, 22 46 C22 57, 6 63, 0 74 C-6 63, -22 57, -22 46 C-22 35, -6 29, 0 18 Z"
-            fill="url(#goldSheen)"
-          />
-          <rect x="-20" y="41" width="40" height="9" fill="#FFF7DF" opacity="0.94" />
-          <circle cx="-11" cy="45.5" r="3" fill="#9B231E" />
-          <circle cx="0" cy="45.5" r="3" fill="#E1251B" />
-          <circle cx="11" cy="45.5" r="3" fill="#9B231E" />
-          <circle cx="0" cy="80" r="2.8" fill="#E1251B" />
+        <g transform="translate(232, 12)">
+          <g className="ornament-sway-2">
+            <line x1="0" y1="0" x2="0" y2="18" stroke="#F5E1A4" strokeWidth="1.4" />
+            <path
+              d="M0 18 C6 29, 22 35, 22 46 C22 57, 6 63, 0 74 C-6 63, -22 57, -22 46 C-22 35, -6 29, 0 18 Z"
+              fill="url(#goldSheen)"
+            />
+            <rect x="-20" y="41" width="40" height="9" fill="#FFF7DF" opacity="0.94" />
+            <circle cx="-11" cy="45.5" r="3" fill="#9B231E" />
+            <circle cx="0" cy="45.5" r="3" fill="#E1251B" />
+            <circle cx="11" cy="45.5" r="3" fill="#9B231E" />
+            <circle cx="0" cy="80" r="2.8" fill="#E1251B" />
+          </g>
         </g>
 
         {/* Ornament 3: Diagonal Striped Teardrop Finial */}
-        <g transform="translate(362, 10)" className="ornament-sway-3">
-          <line x1="0" y1="0" x2="0" y2="18" stroke="#F5E1A4" strokeWidth="1.3" />
-          <clipPath id="clipDrop1">
-            <path d="M0 18 C12 33, 15 46, 13 59 C10 68, 4 75, 0 80 C-4 75, -10 68, -13 59 C-15 46, -12 33, 0 18 Z" />
-          </clipPath>
-          <g clipPath="url(#clipDrop1)">
-            <rect x="-18" y="16" width="36" height="66" fill="#006853" />
-            <g stroke="#F5E1A4" strokeWidth="4.5">
-              <line x1="-20" y1="26" x2="20" y2="8" />
-              <line x1="-20" y1="40" x2="20" y2="22" />
-              <line x1="-20" y1="54" x2="20" y2="36" />
-              <line x1="-20" y1="68" x2="20" y2="50" />
-              <line x1="-20" y1="82" x2="20" y2="64" />
-            </g>
-            <g stroke="#48A888" strokeWidth="2.8">
-              <line x1="-20" y1="33" x2="20" y2="15" />
-              <line x1="-20" y1="47" x2="20" y2="29" />
-              <line x1="-20" y1="61" x2="20" y2="43" />
-              <line x1="-20" y1="75" x2="20" y2="57" />
+        <g transform="translate(362, 10)">
+          <g className="ornament-sway-3">
+            <line x1="0" y1="0" x2="0" y2="18" stroke="#F5E1A4" strokeWidth="1.3" />
+            <clipPath id="clipDrop1">
+              <path d="M0 18 C12 33, 15 46, 13 59 C10 68, 4 75, 0 80 C-4 75, -10 68, -13 59 C-15 46, -12 33, 0 18 Z" />
+            </clipPath>
+            <g clipPath="url(#clipDrop1)">
+              <rect x="-18" y="16" width="36" height="66" fill="#006853" />
+              <g stroke="#F5E1A4" strokeWidth="4.5">
+                <line x1="-20" y1="26" x2="20" y2="8" />
+                <line x1="-20" y1="40" x2="20" y2="22" />
+                <line x1="-20" y1="54" x2="20" y2="36" />
+                <line x1="-20" y1="68" x2="20" y2="50" />
+                <line x1="-20" y1="82" x2="20" y2="64" />
+              </g>
+              <g stroke="#48A888" strokeWidth="2.8">
+                <line x1="-20" y1="33" x2="20" y2="15" />
+                <line x1="-20" y1="47" x2="20" y2="29" />
+                <line x1="-20" y1="61" x2="20" y2="43" />
+                <line x1="-20" y1="75" x2="20" y2="57" />
+              </g>
             </g>
           </g>
         </g>
 
         {/* Center Twinkling Starburst */}
-        <g transform="translate(550, 22)" filter="url(#sparkGlow)" className="star-pulse-2">
-          <path d="M0 -15 L2 -2 L15 0 L2 2 L0 15 L-2 2 L-15 0 L-2 -2 Z" fill="#FFFFFF" />
-          <circle cx="0" cy="0" r="2.5" fill="#F5E1A4" />
+        <g transform="translate(550, 22)" filter="url(#sparkGlow)">
+          <g className="star-pulse-2">
+            <path d="M0 -15 L2 -2 L15 0 L2 2 L0 15 L-2 2 L-15 0 L-2 -2 Z" fill="#FFFFFF" />
+            <circle cx="0" cy="0" r="2.5" fill="#F5E1A4" />
+          </g>
         </g>
 
         {/* Ornament 4: Scarlet Radial Wheel Ornament */}
-        <g transform="translate(738, 10)" className="ornament-sway-2">
-          <line x1="0" y1="0" x2="0" y2="18" stroke="#F5E1A4" strokeWidth="1.4" />
-          <polygon points="0,16 5.5,27 -5.5,27" fill="#C9A452" />
-          <circle cx="0" cy="48" r="19" fill="#E1251B" stroke="#F5E1A4" strokeWidth="1.3" />
-          <g stroke="#FFFFFF" strokeWidth="1.5">
-            <line x1="0" y1="34" x2="0" y2="62" />
-            <line x1="-14" y1="48" x2="14" y2="48" />
-            <line x1="-9.5" y1="38.5" x2="9.5" y2="57.5" />
-            <line x1="9.5" y1="38.5" x2="-9.5" y2="57.5" />
+        <g transform="translate(738, 10)">
+          <g className="ornament-sway-2">
+            <line x1="0" y1="0" x2="0" y2="18" stroke="#F5E1A4" strokeWidth="1.4" />
+            <polygon points="0,16 5.5,27 -5.5,27" fill="#C9A452" />
+            <circle cx="0" cy="48" r="19" fill="#E1251B" stroke="#F5E1A4" strokeWidth="1.3" />
+            <g stroke="#FFFFFF" strokeWidth="1.5">
+              <line x1="0" y1="34" x2="0" y2="62" />
+              <line x1="-14" y1="48" x2="14" y2="48" />
+              <line x1="-9.5" y1="38.5" x2="9.5" y2="57.5" />
+              <line x1="9.5" y1="38.5" x2="-9.5" y2="57.5" />
+            </g>
+            <circle cx="0" cy="48" r="2.8" fill="#F5E1A4" />
+            <polygon points="0,78 5.5,68 -5.5,68" fill="#C9A452" />
           </g>
-          <circle cx="0" cy="48" r="2.8" fill="#F5E1A4" />
-          <polygon points="0,78 5.5,68 -5.5,68" fill="#C9A452" />
         </g>
 
         {/* Ornament 5: Emerald Chevron Bauble */}
-        <g transform="translate(868, 12)" className="ornament-sway-1">
-          <line x1="0" y1="0" x2="0" y2="22" stroke="#F5E1A4" strokeWidth="1.4" />
-          <rect x="-6" y="20" width="12" height="6" rx="2" fill="#C9A452" />
-          <clipPath id="clipOrb2">
-            <circle cx="0" cy="46" r="20" />
-          </clipPath>
-          <g clipPath="url(#clipOrb2)">
-            <circle cx="0" cy="46" r="20" fill="#006853" />
-            <rect x="-22" y="37" width="44" height="18" fill="#48A888" />
-            <polygon points="-20,55 -10,37 0,55" fill="#C9A452" />
-            <polygon points="0,55 10,37 20,55" fill="#F5E1A4" />
+        <g transform="translate(868, 12)">
+          <g className="ornament-sway-1">
+            <line x1="0" y1="0" x2="0" y2="22" stroke="#F5E1A4" strokeWidth="1.4" />
+            <rect x="-6" y="20" width="12" height="6" rx="2" fill="#C9A452" />
+            <clipPath id="clipOrb2">
+              <circle cx="0" cy="46" r="20" />
+            </clipPath>
+            <g clipPath="url(#clipOrb2)">
+              <circle cx="0" cy="46" r="20" fill="#006853" />
+              <rect x="-22" y="37" width="44" height="18" fill="#48A888" />
+              <polygon points="-20,55 -10,37 0,55" fill="#C9A452" />
+              <polygon points="0,55 10,37 20,55" fill="#F5E1A4" />
+            </g>
           </g>
         </g>
 
         {/* Twinkling 8-ray star right */}
-        <g transform="translate(948, 28)" filter="url(#sparkGlow)" className="star-pulse-1">
-          <path d="M0 -13 L1.8 -1.8 L13 0 L1.8 1.8 L0 13 L-1.8 1.8 L-13 0 L-1.8 -1.8 Z" fill="#FFFFFF" />
-          <path d="M-7 -7 L0 -2 L7 -7 L2 0 L7 7 L0 2 L-7 7 L-2 0 Z" fill="#F5E1A4" />
+        <g transform="translate(948, 28)" filter="url(#sparkGlow)">
+          <g className="star-pulse-1">
+            <path d="M0 -13 L1.8 -1.8 L13 0 L1.8 1.8 L0 13 L-1.8 1.8 L-13 0 L-1.8 -1.8 Z" fill="#FFFFFF" />
+            <path d="M-7 -7 L0 -2 L7 -7 L2 0 L7 7 L0 2 L-7 7 L-2 0 Z" fill="#F5E1A4" />
+          </g>
         </g>
 
         {/* Ornament 6: Layered Gold Christmas Tree */}
-        <g transform="translate(1028, 10)" className="ornament-sway-3">
-          <line x1="0" y1="0" x2="0" y2="20" stroke="#F5E1A4" strokeWidth="1.4" />
-          <path d="M0 20 L12 38 Q0 43 -12 38 Z" fill="#C9A452" />
-          <path d="M0 34 L16 54 Q0 60 -16 54 Z" fill="#F5E1A4" />
-          <path d="M0 50 L20 71 Q0 78 -20 71 Z" fill="#C9A452" />
-          <path d="M0 12 L2 18 L8 20 L2 22 L0 28 L-2 22 L-8 20 L-2 18 Z" fill="#FFFFFF" />
+        <g transform="translate(1028, 10)">
+          <g className="ornament-sway-3">
+            <line x1="0" y1="0" x2="0" y2="20" stroke="#F5E1A4" strokeWidth="1.4" />
+            <path d="M0 20 L12 38 Q0 43 -12 38 Z" fill="#C9A452" />
+            <path d="M0 34 L16 54 Q0 60 -16 54 Z" fill="#F5E1A4" />
+            <path d="M0 50 L20 71 Q0 78 -20 71 Z" fill="#C9A452" />
+            <path d="M0 12 L2 18 L8 20 L2 22 L0 28 L-2 22 L-8 20 L-2 18 Z" fill="#FFFFFF" />
+          </g>
         </g>
       </svg>
     </div>
