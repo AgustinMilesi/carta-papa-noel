@@ -1,11 +1,11 @@
 export interface ExtractedProduct {
   title: string;
   imageUrl: string;
+  candidateImages: string[];
   priceHint: string;
   isMercadoLibre: boolean;
   itemId: string | null;
   autoImageFound: boolean;
-  source: 'og' | 'proxy' | 'slug-only';
   statusMessage: string;
 }
 
@@ -21,6 +21,8 @@ const GENERIC_ML_IMAGE_PATTERNS = [
   /account-verification/i,
   /favicon/i,
   /mercadolibre-logo/i,
+  /Flag_Feedback/i,
+  /r\.bing\.com\/rp\//i,
 ];
 
 export function extractUrlFromSharedText(raw: string): { url: string; sharedTitle: string } {
@@ -50,7 +52,8 @@ export function isValidHttpUrl(raw: string): boolean {
 
 export function isMercadoLibreUrl(raw: string): boolean {
   try {
-    const u = new URL(raw.trim());
+    const { url } = extractUrlFromSharedText(raw);
+    const u = new URL(url);
     return ML_HOST_REGEX.test(u.hostname);
   } catch {
     return false;
@@ -63,18 +66,54 @@ export function isUsableProductImage(url: string | null | undefined): boolean {
   if (!trimmed) return false;
   if (trimmed.startsWith('data:image/')) return true;
   if (!/^https?:\/\//i.test(trimmed)) return false;
+  if (/\.svg(\?|$)/i.test(trimmed)) return false;
   return !GENERIC_ML_IMAGE_PATTERNS.some((re) => re.test(trimmed));
 }
 
+function detectCountryKeyword(url: string): string {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host.endsWith('.com.ar')) return 'argentina';
+    if (host.endsWith('.com.mx')) return 'mexico';
+    if (host.endsWith('.cl')) return 'chile';
+    if (host.endsWith('.com.uy')) return 'uruguay';
+    if (host.endsWith('.com.co')) return 'colombia';
+    if (host.endsWith('.com.pe')) return 'peru';
+    if (host.endsWith('.com.br')) return 'brasil';
+  } catch {
+    // ignore
+  }
+  return 'argentina';
+}
+
 function titleCaseSpanish(input: string): string {
-  const minor = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'en', 'con', 'para', 'por', 'y', 'o', 'a', 'al']);
+  const minor = new Set([
+    'de',
+    'del',
+    'la',
+    'las',
+    'el',
+    'los',
+    'en',
+    'con',
+    'para',
+    'por',
+    'y',
+    'o',
+    'a',
+    'al',
+  ]);
   return input
     .split(/\s+/)
     .filter(Boolean)
     .map((word, idx) => {
       const clean = word.trim();
       if (/^[A-Z0-9]{2,6}$/.test(clean)) return clean;
-      if (/^(ps5|ps4|xbox|usb|led|rgb|hd|uhd|4k|5g|wifi|tv|pc|ssd|ram|gb|tb|ml|cm|mm|kg)$/i.test(clean)) {
+      if (
+        /^(ps5|ps4|xbox|usb|led|rgb|hd|uhd|4k|5g|wifi|tv|pc|ssd|ram|gb|tb|ml|cm|mm|kg|wh|ch520|lego|nerf|hot)$/i.test(
+          clean
+        )
+      ) {
         return clean.toUpperCase();
       }
       const lower = clean.toLowerCase();
@@ -89,28 +128,31 @@ export function parseMercadoLibreUrl(rawUrl: string): {
   itemId: string | null;
   isMercadoLibre: boolean;
 } {
-  const trimmed = rawUrl.trim();
+  const { url: trimmed, sharedTitle } = extractUrlFromSharedText(rawUrl);
   const isML = isMercadoLibreUrl(trimmed);
   let itemId: string | null = null;
-  let titleGuess = '';
+  let titleGuess = sharedTitle;
 
   try {
     const u = new URL(trimmed);
-    const fullPath = decodeURIComponent(u.pathname);
 
-    // Match MLA12345678 / MLA-12345678 / MLM... / MLB... / MLC... / MCO... / MLU...
+    // If URL is already an account-verification redirect, unwrap `go=`
+    const goParam = u.searchParams.get('go');
+    const effectiveUrl = goParam && isValidHttpUrl(goParam) ? new URL(goParam) : u;
+    const fullPath = decodeURIComponent(effectiveUrl.pathname);
+
     const idMatch = fullPath.match(/\b(ML[A-Z]-?\d{6,14})\b/i);
     if (idMatch) {
       itemId = idMatch[1].replace('-', '').toUpperCase();
     }
 
-    // Format 1: /auriculares-inalambricos-sony-wh-ch520/p/MLA22592836
-    const pMatch = fullPath.match(/^\/([^/]+)\/p\/ML[A-Z]\d+/i);
-    if (pMatch && pMatch[1]) {
-      titleGuess = pMatch[1].replace(/-/g, ' ');
+    if (!titleGuess) {
+      const pMatch = fullPath.match(/^\/([^/]+)\/p\/ML[A-Z]\d+/i);
+      if (pMatch && pMatch[1]) {
+        titleGuess = pMatch[1].replace(/-/g, ' ');
+      }
     }
 
-    // Format 2: /MLA-1402138818-auriculares-bluetooth-sony-_JM
     if (!titleGuess) {
       const jmMatch = fullPath.match(/\/ML[A-Z]-?\d+-(.+?)(?:-(?:_JM|JM))?$/i);
       if (jmMatch && jmMatch[1]) {
@@ -118,7 +160,6 @@ export function parseMercadoLibreUrl(rawUrl: string): {
       }
     }
 
-    // Format 3: /up/MLAU... or /sec/... or generic slug
     if (!titleGuess) {
       const segments = fullPath
         .split('/')
@@ -131,7 +172,7 @@ export function parseMercadoLibreUrl(rawUrl: string): {
       }
     }
   } catch {
-    // invalid URL handled elsewhere
+    // ignore malformed URL
   }
 
   return {
@@ -141,185 +182,218 @@ export function parseMercadoLibreUrl(rawUrl: string): {
   };
 }
 
-function extractImageFromHtml(html: string): { imageUrl: string; title: string; priceHint: string } {
-  let imageUrl = '';
-  let title = '';
-  let priceHint = '';
-
-  const ogImg =
-    html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
-    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) ||
-    html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
-  if (ogImg && isUsableProductImage(ogImg[1])) {
-    imageUrl = ogImg[1];
-  }
-
-  if (!imageUrl) {
-    // High-res Mercado Libre CDN product photo pattern (D_NQ_NP_...)
-    const mlPhoto = html.match(/https:\/\/http2\.mlstatic\.com\/D_NQ_NP_[A-Za-z0-9_-]+\.(?:webp|jpg|jpeg|png)/i);
-    if (mlPhoto && isUsableProductImage(mlPhoto[0])) {
-      imageUrl = mlPhoto[0];
-    }
-  }
-
-  const ogTitle =
-    html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
-    html.match(/<title[^>]*>([^<]+)<\/title>/i);
-  if (ogTitle && ogTitle[1]) {
-    const cleaned = ogTitle[1]
-      .replace(/\s*[\|-]\s*Mercado\s*Libre.*$/i, '')
-      .replace(/&amp;/g, '&')
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .trim();
-    if (cleaned && !/^mercado\s*libre$/i.test(cleaned)) {
-      title = cleaned;
-    }
-  }
-
-  const priceMatch = html.match(/"price"\s*:\s*"?(\d+(?:\.\d+)?)"?/i);
-  if (priceMatch && priceMatch[1]) {
-    const num = Number(priceMatch[1]);
-    if (!Number.isNaN(num) && num > 0) {
-      priceHint = `$ ${Math.round(num).toLocaleString('es-AR')}`;
-    }
-  }
-
-  return { imageUrl, title, priceHint };
-}
-
-async function fetchWithTimeout(url: string, ms = 8500): Promise<Response> {
+async function fetchWithTimeout(url: string, init: RequestInit = {}, ms = 11000): Promise<Response> {
   const controller = new AbortController();
   const id = window.setTimeout(() => controller.abort(), ms);
   try {
-    return await fetch(url, { signal: controller.signal });
+    return await fetch(url, { ...init, signal: controller.signal });
   } finally {
     window.clearTimeout(id);
   }
 }
 
-export async function resolveProductFromUrl(rawUrl: string): Promise<ExtractedProduct> {
-  const url = rawUrl.trim();
-  const parsed = parseMercadoLibreUrl(url);
+interface JinaResponse {
+  data?: {
+    title?: string;
+    url?: string;
+    finalUrl?: string;
+    content?: string;
+    images?: Record<string, string>;
+  };
+}
 
-  let title = parsed.titleGuess;
+async function fetchJinaJson(targetUrl: string, withImages = true): Promise<JinaResponse | null> {
+  try {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (withImages) {
+      headers['X-With-Images-Summary'] = 'true';
+    }
+    const res = await fetchWithTimeout(`https://r.jina.ai/${targetUrl}`, { headers }, 12000);
+    if (!res.ok) return null;
+    return (await res.json()) as JinaResponse;
+  } catch {
+    return null;
+  }
+}
+
+function upgradeBingThumb(url: string): string {
+  let out = url.replace(/([?&])w=\d+/i, '$1w=600').replace(/([?&])h=\d+/i, '$1h=600');
+  if (!/[?&]w=/i.test(out)) {
+    out += (out.includes('?') ? '&' : '?') + 'w=600&h=600&c=7';
+  }
+  return out;
+}
+
+function extractPricesFromText(text: string): string {
+  const matches = text.match(/(?:ARS|AR\$|\$)\s?[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{2})?/g);
+  if (!matches || matches.length === 0) return '';
+  // Normalize spacing to `$ 102.999`
+  const cleaned = matches
+    .map((m) =>
+      m
+        .replace(/^(?:ARS|AR\$)/i, '$')
+        .replace(/\$\s*/, '$ ')
+        .replace(/,00$/, '')
+        .trim()
+    )
+    .filter((p) => {
+      const digits = Number(p.replace(/[^0-9]/g, ''));
+      return digits >= 1000 && digits <= 50_000_000;
+    });
+  return cleaned[0] || '';
+}
+
+async function fetchProductPhotosFromBing(productQuery: string): Promise<string[]> {
+  const shortQuery = productQuery.split(/\s+/).filter(Boolean).slice(0, 6).join(' ');
+  if (!shortQuery) return [];
+  const bingUrl = `https://www.bing.com/images/search?q=${encodeURIComponent(shortQuery)}`;
+  const json = await fetchJinaJson(bingUrl, true);
+  const imgsMap = json?.data?.images || {};
+  const found: string[] = [];
+
+  for (const rawImg of Object.values(imgsMap)) {
+    if (!rawImg || !isUsableProductImage(rawImg)) continue;
+    if (/th\.bing\.com\/th\/id\//i.test(rawImg) || /mm\.bing\.net\/th/i.test(rawImg)) {
+      const upgraded = upgradeBingThumb(rawImg);
+      if (!found.includes(upgraded)) {
+        found.push(upgraded);
+      }
+    } else if (/http2\.mlstatic\.com\/D_/i.test(rawImg)) {
+      if (!found.includes(rawImg)) {
+        found.unshift(rawImg);
+      }
+    }
+    if (found.length >= 6) break;
+  }
+
+  return found;
+}
+
+async function fetchPriceAndTitleFromSearch(
+  productQuery: string,
+  country: string
+): Promise<{ priceHint: string; betterTitle: string }> {
+  const shortQuery = productQuery.split(/\s+/).filter(Boolean).slice(0, 6).join(' ');
+  if (!shortQuery) return { priceHint: '', betterTitle: '' };
+
+  const ddgUrl = `https://duckduckgo.com/?q=${encodeURIComponent(`${shortQuery} mercadolibre ${country}`)}`;
+  const json = await fetchJinaJson(ddgUrl, false);
+  const content = json?.data?.content || '';
+  const priceHint = extractPricesFromText(content);
+
+  return { priceHint, betterTitle: '' };
+}
+
+export async function resolveProductFromUrl(rawInput: string): Promise<ExtractedProduct> {
+  const { url: cleanUrl, sharedTitle } = extractUrlFromSharedText(rawInput);
+  let parsed = parseMercadoLibreUrl(rawInput);
+  let title = sharedTitle || parsed.titleGuess;
   let imageUrl = '';
+  let candidateImages: string[] = [];
   let priceHint = '';
 
-  // Strategy 1: Microlink public OpenGraph extractor
-  try {
-    const mlRes = await fetchWithTimeout(
-      `https://api.microlink.io/?url=${encodeURIComponent(url)}`,
-      8500
-    );
-    if (mlRes.ok) {
-      const json = (await mlRes.json()) as {
-        status?: string;
-        data?: {
-          title?: string;
-          url?: string;
-          image?: { url?: string };
-        };
-      };
-      const finalUrl = json.data?.url || '';
-      const blockedByMlGate = /account-verification/i.test(finalUrl);
-      if (!blockedByMlGate) {
-        const candidateImg = json.data?.image?.url || '';
-        if (isUsableProductImage(candidateImg)) {
-          imageUrl = candidateImg;
-        }
-        const candidateTitle = (json.data?.title || '')
-          .replace(/\s*[\|-]\s*Mercado\s*Libre.*$/i, '')
-          .trim();
-        if (candidateTitle && !/^mercado\s*libre$/i.test(candidateTitle)) {
-          title = candidateTitle;
-        }
-      }
-    }
-  } catch {
-    // continue to next strategy
-  }
+  const needsRedirectExpand =
+    !title ||
+    /\/(sec|up)\//i.test(cleanUrl) ||
+    /meli\.la/i.test(cleanUrl) ||
+    !parsed.isMercadoLibre;
 
-  // Strategy 2: AllOrigins JSON wrapper to parse og:image / D_NQ_NP_ photo
-  if (!imageUrl) {
-    try {
-      const aoRes = await fetchWithTimeout(
-        `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
-        8500
-      );
-      if (aoRes.ok) {
-        const payload = (await aoRes.json()) as { contents?: string };
-        if (payload.contents && !/account-verification/i.test(payload.contents.slice(0, 2000))) {
-          const parsedHtml = extractImageFromHtml(payload.contents);
-          if (parsedHtml.imageUrl) imageUrl = parsedHtml.imageUrl;
-          if (!title && parsedHtml.title) title = parsedHtml.title;
-          if (!priceHint && parsedHtml.priceHint) priceHint = parsedHtml.priceHint;
+  // Step 1: If short link or non-ML site, follow redirects / read directly via r.jina.ai
+  if (needsRedirectExpand) {
+    const direct = await fetchJinaJson(cleanUrl, true);
+    if (direct?.data) {
+      const finalUrl = direct.data.finalUrl || direct.data.url || '';
+      if (finalUrl) {
+        const reparsed = parseMercadoLibreUrl(finalUrl);
+        if (!title && reparsed.titleGuess) title = reparsed.titleGuess;
+        if (!parsed.itemId && reparsed.itemId) parsed = reparsed;
+      }
+
+      const pageTitle = (direct.data.title || '')
+        .replace(/\s*[\|-]\s*Mercado\s*Libre.*$/i, '')
+        .trim();
+      if (pageTitle && !/^mercado\s*libre$/i.test(pageTitle) && !title) {
+        title = pageTitle;
+      }
+
+      if (direct.data.images) {
+        for (const img of Object.values(direct.data.images)) {
+          if (isUsableProductImage(img) && !candidateImages.includes(img)) {
+            candidateImages.push(img);
+          }
+        }
+        if (candidateImages.length > 0) {
+          imageUrl = candidateImages[0];
         }
       }
-    } catch {
-      // continue to fallback
+
+      if (direct.data.content) {
+        const p = extractPricesFromText(direct.data.content);
+        if (p) priceHint = p;
+      }
     }
   }
 
-  // Strategy 3: Mercado Libre public API (in case accessible from client region/IP)
-  if (!imageUrl && parsed.itemId) {
-    try {
-      const apiRes = await fetchWithTimeout(
-        `https://api.mercadolibre.com/items/${encodeURIComponent(parsed.itemId)}`,
-        6000
-      );
-      if (apiRes.ok) {
-        const item = (await apiRes.json()) as {
-          title?: string;
-          price?: number;
-          pictures?: { secure_url?: string; url?: string }[];
-          thumbnail?: string;
-        };
-        const pic =
-          item.pictures?.[0]?.secure_url ||
-          item.pictures?.[0]?.url ||
-          item.thumbnail?.replace('-I.', '-O.');
-        if (isUsableProductImage(pic)) {
-          imageUrl = pic!;
-        }
-        if (item.title) title = item.title;
-        if (typeof item.price === 'number') {
-          priceHint = `$ ${Math.round(item.price).toLocaleString('es-AR')}`;
-        }
-      }
-    } catch {
-      // ignore if ML requires auth
+  // Step 2: Fetch real product photos + local price in parallel using the product title!
+  const searchQuery = title || parsed.itemId || '';
+  if (searchQuery && (!imageUrl || !priceHint)) {
+    const country = detectCountryKeyword(cleanUrl);
+    const [bingPhotos, searchMeta] = await Promise.all([
+      !imageUrl ? fetchProductPhotosFromBing(searchQuery) : Promise.resolve<string[]>([]),
+      !priceHint
+        ? fetchPriceAndTitleFromSearch(searchQuery, country)
+        : Promise.resolve({ priceHint: '', betterTitle: '' }),
+    ]);
+
+    if (bingPhotos.length > 0) {
+      candidateImages = Array.from(new Set([...candidateImages, ...bingPhotos])).slice(0, 6);
+      if (!imageUrl) imageUrl = candidateImages[0];
+    }
+
+    if (!priceHint && searchMeta.priceHint) {
+      priceHint = searchMeta.priceHint;
+    }
+    if (!title && searchMeta.betterTitle) {
+      title = searchMeta.betterTitle;
     }
   }
+
+  const finalTitle =
+    title || (parsed.isMercadoLibre ? 'Regalo de Mercado Libre' : 'Mi Regalo Navideño');
 
   if (imageUrl) {
     return {
-      title: title || 'Regalo de Mercado Libre',
+      title: finalTitle,
       imageUrl,
+      candidateImages,
       priceHint,
       isMercadoLibre: parsed.isMercadoLibre,
       itemId: parsed.itemId,
       autoImageFound: true,
-      source: 'og',
-      statusMessage: '¡Foto y datos del producto detectados automáticamente!',
+      statusMessage: priceHint
+        ? `¡Listo! Detectamos la foto, el nombre y el precio (${priceHint}) automáticamente.`
+        : '¡Listo! Detectamos la foto y el nombre del producto automáticamente.',
     };
   }
 
   return {
-    title: title || (parsed.isMercadoLibre ? 'Regalo de Mercado Libre' : 'Mi Regalo Navideño'),
+    title: finalTitle,
     imageUrl: '',
+    candidateImages: [],
     priceHint,
     isMercadoLibre: parsed.isMercadoLibre,
     itemId: parsed.itemId,
     autoImageFound: false,
-    source: 'slug-only',
-    statusMessage: parsed.isMercadoLibre
-      ? 'Detectamos el producto del link, pero Mercado Libre protegió la foto automática. Copiá la foto de la publicación (clic derecho → Copiar imagen) y pegala acá con Ctrl+V, o pegá su dirección de imagen.'
-      : 'No pudimos obtener la foto automáticamente. Podés pegar la imagen con Ctrl+V, pegar el link de la foto o subirla desde tu dispositivo.',
+    statusMessage:
+      'Detectamos el nombre del producto, pero no pudimos traer la foto de este link corto. Podés subir una foto o pegarla con Ctrl+V.',
   };
 }
 
-export async function compressImageToDataUrl(file: Blob, maxDimension = 760, quality = 0.82): Promise<string> {
+export async function compressImageToDataUrl(
+  file: Blob,
+  maxDimension = 760,
+  quality = 0.82
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);

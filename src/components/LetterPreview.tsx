@@ -182,18 +182,18 @@ export function LetterPreview({
           </div>
         </header>
 
-        {/* Unified Formal Letter Prose */}
+        {/* Unified Kid-Friendly Crisp Letter Prose */}
         <div
-          className="font-formal"
           style={{
             position: 'relative',
             zIndex: 1,
-            fontSize: 'clamp(1.18rem, 2vw, 1.32rem)',
+            fontSize: 'clamp(1.04rem, 1.9vw, 1.16rem)',
+            fontWeight: isShowingPlaceholder ? 500 : 600,
             lineHeight: 1.72,
-            color: isShowingPlaceholder ? 'rgba(108, 71, 56, 0.46)' : '#361712',
-            fontStyle: isShowingPlaceholder ? 'italic' : 'normal',
+            color: isShowingPlaceholder ? '#635D58' : '#16100E',
+            fontStyle: 'normal',
             whiteSpace: 'pre-wrap',
-            minHeight: 140,
+            minHeight: 110,
           }}
         >
           {isShowingPlaceholder ? LETTER_PLACEHOLDER_EXAMPLE : unifiedText}

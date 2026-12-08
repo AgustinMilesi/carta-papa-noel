@@ -1,17 +1,11 @@
 import type { LetterData, PaperStyle, SealStyle, WishPriority } from '../types';
 
-export const LETTER_PLACEHOLDER_EXAMPLE = `Buenos Aires, Diciembre de 2026
+export const LETTER_PLACEHOLDER_EXAMPLE = `Querido Papá Noel,
 
-Estimado y Querido Papá Noel:
+Este año me porté muy bien.
+Para esta Navidad me gustaría pedirte los regalos que puse abajo.
 
-Espero que esta carta te encuentre muy bien en el Polo Norte, junto a tus renos y duendes. Me dirijo a vos con mucho respeto y toda la ilusión de esta Navidad.
-
-Este año me esforcé por dar lo mejor de mí y compartir lindos momentos con las personas que quiero. Con mucho cariño te dejo abajo los regalos que me harían muy feliz encontrar bajo el árbol.
-
-Te agradezco de corazón por mantener viva la magia de cada Nochebuena. Te voy a dejar algo rico junto al arbolito para tu viaje.
-
-Con cariño y gratitud,
-Tu nombre`;
+¡Muchas gracias! Te dejo galletitas junto al árbol.`;
 
 const LEGACY_DEFAULT_INTRO =
   'Espero que esta carta te encuentre muy bien en el Polo Norte, rodeado de nieve brillante, tus renos y el incansable taller de los duendes. Me dirijo a vos con mucha ilusión y respeto al acercarse esta Nochebuena tan especial.';
@@ -20,8 +14,8 @@ const LEGACY_DEFAULT_BODY =
 
 /**
  * Unifies legacy multi-field letters into a single clean text string.
- * If an older account still has only our untouched factory default text,
- * returns '' so the user sees the disappearing grey placeholder instead of having to erase it.
+ * If an older account still has only untouched factory default text,
+ * returns '' so the user sees the disappearing grey example immediately.
  */
 export function getUnifiedLetterText(letter: LetterData): string {
   const intro = (letter.intro || '').trim();
@@ -29,17 +23,14 @@ export function getUnifiedLetterText(letter: LetterData): string {
   const closing = (letter.closing || '').trim();
   const salutation = (letter.salutation || '').trim();
 
-  // Detect untouched legacy factory defaults
   if (intro === LEGACY_DEFAULT_INTRO && body === LEGACY_DEFAULT_BODY) {
     return '';
   }
 
-  // New unified format stores everything in `body` with empty `intro`/`closing`
   if (!intro && !closing) {
     return body;
   }
 
-  // Combine custom legacy fields gracefully without losing user text
   const parts: string[] = [];
   if (salutation) parts.push(salutation);
   if (intro) parts.push(intro);
@@ -56,9 +47,9 @@ export const SEAL_OPTIONS: { id: SealStyle; label: string; subtitle: string }[] 
 ];
 
 export const PAPER_OPTIONS: { id: PaperStyle; label: string; swatch: string }[] = [
-  { id: 'parchment', label: 'Pergamino', swatch: 'linear-gradient(135deg, #fffdf4, #f5e1a4)' },
-  { id: 'velvet-ivory', label: 'Marfil', swatch: 'linear-gradient(135deg, #ffffff, #f6e7d8)' },
-  { id: 'starlight-cream', label: 'Crema Pino', swatch: 'linear-gradient(135deg, #fdfaf2, #e5dec5)' },
+  { id: 'parchment', label: 'Crema Suave', swatch: '#FFFDF6' },
+  { id: 'velvet-ivory', label: 'Blanco Puro', swatch: '#FFFFFF' },
+  { id: 'starlight-cream', label: 'Marfil Cálido', swatch: '#FAF5E8' },
 ];
 
 export const PRIORITY_LABELS: Record<
