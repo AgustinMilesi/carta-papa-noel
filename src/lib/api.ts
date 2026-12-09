@@ -171,6 +171,10 @@ export async function fetchPublicLetter(slug: string): Promise<LetterResponse> {
 }
 
 export function buildPublicShareUrl(shareSlug: string): string {
-  const base = window.location.href.split('#')[0].split('?')[0];
-  return `${base}#/carta/${encodeURIComponent(shareSlug)}`;
+  const slug = encodeURIComponent(shareSlug);
+  if (window.location.hostname.endsWith('vercel.app')) {
+    return `${window.location.origin}/c/${slug}`;
+  }
+  // Use our Vercel /c/<slug> link by default so WhatsApp always gets the rich QR OpenGraph preview!
+  return `https://carta-papa-noel-navidad.vercel.app/c/${slug}`;
 }

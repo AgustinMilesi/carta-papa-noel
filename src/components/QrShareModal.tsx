@@ -82,9 +82,49 @@ export function QrShareModal({
     }
   };
 
-  const handleWhatsAppShare = () => {
-    const text = `🎄✨ ¡Mirá mi Carta Formal a Papá Noel! Abrí el sobre mágico acá: ${shareUrl}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  const handleWhatsAppShare = async () => {
+    const cleanSender = senderName?.trim();
+    const text = [
+      '★ ¡Llegó una Carta a Papá Noel! ★',
+      '',
+      cleanSender
+        ? `Te comparto la carta de Navidad de ${cleanSender} con todos sus deseos.`
+        : 'Te comparto mi carta de Navidad con todos mis deseos.',
+      'Escaneá el QR de la foto o abrí el sobre mágico acá:',
+      shareUrl,
+    ].join('\n');
+
+    // On mobile (Android / iOS), share the actual decorated QR Card PNG photo + caption!
+    if (activeImage && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        const res = await fetch(activeImage);
+        const blob = await res.blob();
+        const file = new File(
+          [blob],
+          viewMode === 'envelope-card' ? 'tarjeta-carta-papa-noel-qr.png' : 'carta-papa-noel-qr.png',
+          { type: 'image/png' }
+        );
+
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: cleanSender ? `Carta a Papá Noel de ${cleanSender}` : 'Carta a Papá Noel',
+            text,
+          });
+          return;
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        // fallback to WhatsApp web/app link below
+      }
+    }
+
+    // Desktop / fallback: WhatsApp shows our dynamic OpenGraph card with the QR image + clean UTF-8 text!
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   return (
