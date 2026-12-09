@@ -236,39 +236,50 @@ async function fetchPriceFromSearch(productQuery: string, country: string): Prom
   return extractPricesFromText(json?.data?.content || '');
 }
 
+const DEFAULT_VERCEL_ML_PREVIEW_API = 'https://carta-papa-noel-navidad.vercel.app/api/ml-preview';
+
 /**
- * Calls our WhatsApp-compatible /api/ml-preview serverless endpoint (when hosted on Vercel or configured via env).
+ * Calls our live Vercel /api/ml-preview serverless endpoint (works on BOTH Vercel and GitHub Pages via CORS!).
  */
 async function fetchFromServerlessPreview(targetUrl: string): Promise<{
   title: string;
   imageUrl: string;
+  candidateImages: string[];
   priceHint: string;
   finalUrl: string;
 } | null> {
   const customBase = (import.meta.env.VITE_ML_PREVIEW_API as string | undefined)?.trim();
-  const isGithubPages = window.location.hostname.endsWith('github.io');
-  const endpoint = customBase
-    ? `${customBase.replace(/\/$/, '')}?url=${encodeURIComponent(targetUrl)}`
-    : !isGithubPages
-      ? `/api/ml-preview?url=${encodeURIComponent(targetUrl)}`
-      : null;
+  const isLocalOrVercel =
+    window.location.hostname.endsWith('vercel.app') ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1';
 
-  if (!endpoint) return null;
+  const base = customBase
+    ? customBase.replace(/\/$/, '')
+    : isLocalOrVercel
+      ? '/api/ml-preview'
+      : DEFAULT_VERCEL_ML_PREVIEW_API;
+
+  const endpoint = `${base}?url=${encodeURIComponent(targetUrl)}`;
 
   try {
-    const res = await fetchWithTimeout(endpoint, { headers: { Accept: 'application/json' } }, 10000);
+    const res = await fetchWithTimeout(endpoint, { headers: { Accept: 'application/json' } }, 14000);
     if (!res.ok) return null;
     const data = (await res.json()) as {
       ok?: boolean;
       title?: string;
       imageUrl?: string;
+      candidateImages?: string[];
       priceHint?: string;
       finalUrl?: string;
     };
     if (!data.ok) return null;
+    const candidates = (data.candidateImages || []).filter((u) => isUsableProductImage(u));
+    const bestImg = isUsableProductImage(data.imageUrl) ? data.imageUrl! : candidates[0] || '';
     return {
       title: data.title || '',
-      imageUrl: isUsableProductImage(data.imageUrl) ? data.imageUrl! : '',
+      imageUrl: bestImg,
+      candidateImages: candidates.length > 0 ? candidates : bestImg ? [bestImg] : [],
       priceHint: data.priceHint || '',
       finalUrl: data.finalUrl || targetUrl,
     };
@@ -282,9 +293,10 @@ export async function resolveProductFromUrl(rawInput: string): Promise<Extracted
   let parsed = parseMercadoLibreUrl(rawInput);
   let title = sharedTitle || parsed.titleGuess;
   let imageUrl = '';
+  let candidateImages: string[] = [];
   let priceHint = '';
 
-  // Strategy 1: Native WhatsApp-UA Serverless Endpoint (/api/ml-preview on Vercel / configured Worker)
+  // Strategy 1: Our live Vercel Serverless Previewer (/api/ml-preview)
   const serverMeta = await fetchFromServerlessPreview(cleanUrl);
   if (serverMeta) {
     if (serverMeta.finalUrl) {
@@ -294,46 +306,11 @@ export async function resolveProductFromUrl(rawInput: string): Promise<Extracted
     }
     if (serverMeta.title) title = serverMeta.title;
     if (serverMeta.imageUrl) imageUrl = serverMeta.imageUrl;
+    if (serverMeta.candidateImages.length > 0) candidateImages = serverMeta.candidateImages;
     if (serverMeta.priceHint) priceHint = serverMeta.priceHint;
   }
 
-  // Strategy 2: Expand short ML links (/sec/..., /up/...) or read non-ML pages directly via r.jina.ai
-  const needsExpand =
-    !title ||
-    /\/(sec|up)\//i.test(cleanUrl) ||
-    /meli\.la/i.test(cleanUrl) ||
-    (!parsed.isMercadoLibre && !imageUrl);
-
-  if (needsExpand) {
-    const direct = await fetchJinaJson(cleanUrl, !parsed.isMercadoLibre);
-    if (direct?.data) {
-      const finalUrl = direct.data.finalUrl || direct.data.url || '';
-      if (finalUrl) {
-        const reparsed = parseMercadoLibreUrl(finalUrl);
-        if (!title && reparsed.titleGuess) title = reparsed.titleGuess;
-        if (!parsed.itemId && reparsed.itemId) parsed = reparsed;
-      }
-      const pageTitle = (direct.data.title || '')
-        .replace(/\s*[\|-]\s*Mercado\s*Libre.*$/i, '')
-        .trim();
-      if (pageTitle && !/^mercado\s*libre$/i.test(pageTitle) && !title) {
-        title = pageTitle;
-      }
-      if (!imageUrl && direct.data.images) {
-        for (const img of Object.values(direct.data.images)) {
-          if (isUsableProductImage(img)) {
-            imageUrl = img;
-            break;
-          }
-        }
-      }
-      if (!priceHint && direct.data.content) {
-        priceHint = extractPricesFromText(direct.data.content);
-      }
-    }
-  }
-
-  // Strategy 3: Real Argentine price enrichment if not yet found
+  // Strategy 2: Fallback price lookup if server couldn't extract price
   if (!priceHint && title) {
     priceHint = await fetchPriceFromSearch(title, detectCountryKeyword(cleanUrl));
   }
@@ -345,14 +322,14 @@ export async function resolveProductFromUrl(rawInput: string): Promise<Extracted
     return {
       title: finalTitle,
       imageUrl,
-      candidateImages: [imageUrl],
+      candidateImages: candidateImages.length > 0 ? candidateImages : [imageUrl],
       priceHint,
       isMercadoLibre: parsed.isMercadoLibre,
       itemId: parsed.itemId,
       autoImageFound: true,
       statusMessage: priceHint
-        ? `¡Listo! Detectamos la foto, el nombre y el precio (${priceHint}) automáticamente.`
-        : '¡Listo! Detectamos la foto y el nombre del producto automáticamente.',
+        ? `¡Listo! Trajimos la foto, el nombre y el precio (${priceHint}) automáticamente.`
+        : '¡Listo! Trajimos la foto y el nombre del producto automáticamente.',
     };
   }
 
@@ -365,8 +342,8 @@ export async function resolveProductFromUrl(rawInput: string): Promise<Extracted
     itemId: parsed.itemId,
     autoImageFound: false,
     statusMessage: priceHint
-      ? `Detectamos el nombre y el precio (${priceHint}). Para la foto exacta de Mercado Libre, subila o pegala con Ctrl+V (GitHub Pages es estático y no puede enviar el User-Agent de WhatsApp sin un servidor como Vercel/Cloudflare).`
-      : 'Detectamos el nombre del producto. Para la foto exacta de Mercado Libre, subila o pegala con Ctrl+V (GitHub Pages es estático y Mercado Libre exige un servidor con User-Agent tipo WhatsApp).',
+      ? `Detectamos el nombre y el precio (${priceHint}). Si querés, podés subir una foto o pegarla con Ctrl+V.`
+      : 'Detectamos el nombre del producto. Podés subir una foto o pegarla con Ctrl+V.',
   };
 }
 
