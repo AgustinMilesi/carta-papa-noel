@@ -5,6 +5,7 @@ import {
   ImagePlus,
   Link2,
   Loader2,
+  Search,
   Sparkles,
   Upload,
   Wand2,
@@ -17,6 +18,7 @@ import {
   isValidHttpUrl,
   parseMercadoLibreUrl,
   resolveProductFromUrl,
+  searchPhotosByTitle,
 } from '../lib/mercadolibre';
 import type { WishItem, WishPriority } from '../types';
 
@@ -81,7 +83,7 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
 
     if (!isValidHttpUrl(urlToUse)) {
       setStatusKind('error');
-      setStatusMsg('Pegá un link válido de Mercado Libre (que empiece con https://).');
+      setStatusMsg('Pegá un link válido (que empiece con https://) o cargá el regalo a mano abajo.');
       return;
     }
 
@@ -120,15 +122,13 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
       setStatusMsg(result.statusMessage);
     } catch {
       setStatusKind('info');
-      setStatusMsg(
-        'No pudimos traer la foto automáticamente. Podés subirla o pegarla con Ctrl+V.'
-      );
+      setStatusMsg('No pudimos traer la foto automáticamente. Podés subirla o buscarla por nombre.');
     } finally {
       setFetching(false);
     }
   };
 
-  // Auto-trigger autofill whenever a valid new URL is typed or pasted!
+  // Single clean auto-trigger when user pastes or types any valid URL (zero duplicate paste races!)
   useEffect(() => {
     const extracted = extractUrlFromSharedText(mlUrl);
     if (!extracted.url || !isValidHttpUrl(extracted.url)) return;
@@ -136,11 +136,38 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
 
     const timer = window.setTimeout(() => {
       handleFetchFromUrl(mlUrl);
-    }, 350);
+    }, 280);
 
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mlUrl]);
+
+  const handleSearchPhotoByName = async () => {
+    const q = title.trim();
+    if (!q) {
+      setStatusKind('error');
+      setStatusMsg('Escribí primero el nombre del regalo para buscar una foto.');
+      return;
+    }
+    setFetching(true);
+    setStatusKind('info');
+    setStatusMsg(`Buscando fotos de “${q}”...`);
+    try {
+      const photos = await searchPhotosByTitle(q);
+      if (photos.length > 0) {
+        setImageUrl(photos[0]);
+        setCandidateImages(photos);
+        setImgBroken(false);
+        setStatusKind('ok');
+        setStatusMsg('¡Listo! Elegí la foto que más te guste.');
+      } else {
+        setStatusKind('info');
+        setStatusMsg('No encontramos fotos con ese nombre. Podés subir una desde tu celular o PC.');
+      }
+    } finally {
+      setFetching(false);
+    }
+  };
 
   const handleDropImage = async (e: React.DragEvent) => {
     e.preventDefault();
@@ -192,19 +219,30 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanUrl = extractUrlFromSharedText(mlUrl).url;
-    if (!isValidHttpUrl(cleanUrl)) {
+    const rawLink = mlUrl.trim();
+    const extractedLink = rawLink ? extractUrlFromSharedText(rawLink).url : '';
+
+    if (rawLink && !isValidHttpUrl(extractedLink)) {
       setStatusKind('error');
-      setStatusMsg('Pegá el link de Mercado Libre (debe comenzar con https://).');
+      setStatusMsg('Si ponés un link, tiene que empezar con https:// (o dejalo vacío para cargar el regalo a mano).');
       return;
     }
 
     const finalTitle =
-      title.trim() || parseMercadoLibreUrl(cleanUrl).titleGuess || 'Regalo de Mercado Libre';
+      title.trim() ||
+      (extractedLink ? parseMercadoLibreUrl(extractedLink).titleGuess : '') ||
+      '';
+
+    if (!finalTitle) {
+      setStatusKind('error');
+      setStatusMsg('Escribí el nombre del regalo o pegá un link de Mercado Libre.');
+      return;
+    }
+
     const wish: WishItem = {
       id: initialWish?.id || `wish-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       title: finalTitle,
-      mlUrl: cleanUrl,
+      mlUrl: extractedLink,
       imageUrl: imgBroken ? '' : imageUrl.trim(),
       note: note.trim(),
       priority,
@@ -218,7 +256,7 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
       className="modal-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Agregar regalo de Mercado Libre"
+      aria-label="Agregar regalo navideño"
     >
       <div className="paper-stack" style={{ width: '100%', maxWidth: 640 }}>
         <span
@@ -238,8 +276,8 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
               <Sparkles size={20} style={{ color: '#F5E1A4' }} />
-              <h3 className="font-display" style={{ margin: 0, fontSize: '1.14rem', color: '#FFFFFF' }}>
-                {initialWish ? 'Editar Regalo' : 'Agregar Regalo de Mercado Libre'}
+              <h3 className="font-display" style={{ margin: 0, fontSize: '1.12rem', color: '#FFFFFF' }}>
+                {initialWish ? 'Editar Regalo' : 'Agregar Regalo a tu Carta'}
               </h3>
             </div>
             <button
@@ -254,13 +292,13 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
           </div>
 
           <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 14 }}>
-            {/* Step 1: Paste Mercado Libre Link -> Auto-fills photo, name, price! */}
+            {/* Step 1: Optional Mercado Libre Link */}
             <div>
               <label className="festive-label" htmlFor="wish-ml-url">
-                Pegá el link de Mercado Libre (se completa solo ✨)
+                Link de Mercado Libre (opcional — si lo pegás se completa solo ✨)
               </label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <div style={{ position: 'relative', flex: '1 1 250px' }}>
+                <div style={{ position: 'relative', flex: '1 1 220px' }}>
                   <Link2
                     size={16}
                     style={{
@@ -277,33 +315,26 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
                     type="text"
                     className="festive-input"
                     style={{ paddingLeft: 38 }}
-                    placeholder="https://www.mercadolibre.com.ar/..."
+                    placeholder="Pegá el link o dejalo vacío para cargar a mano..."
                     value={mlUrl}
                     onChange={(e) => setMlUrl(e.target.value)}
-                    onPaste={(e) => {
-                      const pasted = e.clipboardData.getData('text');
-                      if (isValidHttpUrl(pasted)) {
-                        setMlUrl(pasted);
-                        window.setTimeout(() => handleFetchFromUrl(pasted), 40);
-                      }
-                    }}
-                    required
                   />
                 </div>
-                <button
-                  type="button"
-                  className="btn-gold"
-                  onClick={() => handleFetchFromUrl()}
-                  disabled={fetching || !mlUrl.trim()}
-                  style={{ padding: '10px 15px 10px 21px', whiteSpace: 'nowrap' }}
-                >
-                  {fetching ? <Loader2 size={15} className="spin" /> : <Wand2 size={15} />}
-                  <span>{fetching ? 'Buscando...' : 'Autocompletar'}</span>
-                </button>
+                {mlUrl.trim() && (
+                  <button
+                    type="button"
+                    className="btn-gold"
+                    onClick={() => handleFetchFromUrl()}
+                    disabled={fetching}
+                    style={{ padding: '10px 15px 10px 21px', whiteSpace: 'nowrap' }}
+                  >
+                    {fetching ? <Loader2 size={15} className="spin" /> : <Wand2 size={15} />}
+                    <span>{fetching ? 'Buscando...' : 'Autocompletar'}</span>
+                  </button>
+                )}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#F5E1A4', marginTop: 6 }}>
-                En la carta el link queda oculto: solo se ve la foto y al tocarla se abre Mercado
-                Libre.
+              <div style={{ fontSize: '0.74rem', color: '#F5E1A4', marginTop: 6 }}>
+                Podés pegar un link (corto o largo) o simplemente escribir el regalo a mano abajo.
               </div>
             </div>
 
@@ -336,7 +367,7 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
               </div>
             )}
 
-            {/* Step 2: Auto-filled Product Preview Card + Photo Picker */}
+            {/* Step 2: Product Preview + Manual or Auto-filled Name/Price/Priority */}
             <div className="wish-preview-grid">
               <div
                 onDragOver={(e) => {
@@ -375,7 +406,7 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
                   <div style={{ textAlign: 'center', padding: 10, color: '#6D3A2C' }}>
                     <ImagePlus size={26} />
                     <div style={{ fontSize: '0.68rem', fontWeight: 700, marginTop: 5 }}>
-                      Foto del regalo
+                      Foto (opcional)
                     </div>
                   </div>
                 )}
@@ -384,14 +415,14 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
               <div style={{ display: 'grid', gap: 8 }}>
                 <div>
                   <label className="festive-label" htmlFor="wish-title">
-                    Nombre del producto
+                    Nombre del regalo *
                   </label>
                   <input
                     id="wish-title"
                     type="text"
                     className="festive-input"
                     style={{ padding: '9px 11px', fontSize: '0.86rem' }}
-                    placeholder="Se completa solo con el link..."
+                    placeholder="Ej: Pelota de fútbol, Muñeca, Auriculares..."
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     maxLength={160}
@@ -402,14 +433,14 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                   <div>
                     <label className="festive-label" htmlFor="wish-price">
-                      Precio aprox.
+                      Precio (opcional)
                     </label>
                     <input
                       id="wish-price"
                       type="text"
                       className="festive-input"
                       style={{ padding: '9px 11px', fontSize: '0.84rem' }}
-                      placeholder="$ 0"
+                      placeholder="$ ..."
                       value={priceHint}
                       onChange={(e) => setPriceHint(e.target.value)}
                       maxLength={50}
@@ -476,7 +507,7 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
               </div>
             )}
 
-            {/* Optional Note + Custom Photo controls */}
+            {/* Optional Note + Photo helper buttons */}
             <div>
               <label className="festive-label" htmlFor="wish-note">
                 Detalle para Papá Noel (opcional: color, talle, modelo)
@@ -496,11 +527,21 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
               <button
                 type="button"
                 className="btn-ghost"
+                onClick={handleSearchPhotoByName}
+                disabled={fetching || !title.trim()}
+                style={{ padding: '7px 11px', fontSize: '0.76rem' }}
+              >
+                <Search size={13} />
+                <span>Buscar foto por nombre</span>
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
                 onClick={() => fileInputRef.current?.click()}
                 style={{ padding: '7px 11px', fontSize: '0.76rem' }}
               >
                 <Upload size={13} />
-                <span>Subir otra foto</span>
+                <span>Subir foto</span>
               </button>
               <button
                 type="button"
@@ -508,9 +549,9 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
                 onClick={() => setShowManualImgInput((v) => !v)}
                 style={{ padding: '7px 11px', fontSize: '0.76rem' }}
               >
-                <span>{showManualImgInput ? 'Ocultar link de foto' : 'Pegar link de foto'}</span>
+                <span>{showManualImgInput ? 'Ocultar link de foto' : 'Link de foto'}</span>
               </button>
-              {isValidHttpUrl(mlUrl) && (
+              {mlUrl.trim() && isValidHttpUrl(mlUrl) && (
                 <a
                   href={extractUrlFromSharedText(mlUrl).url}
                   target="_blank"
@@ -527,7 +568,7 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
                   }}
                 >
                   <ExternalLink size={13} />
-                  <span>Ver en Mercado Libre</span>
+                  <span>Ver publicación</span>
                 </a>
               )}
               <input

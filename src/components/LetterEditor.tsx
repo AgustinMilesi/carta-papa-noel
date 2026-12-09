@@ -323,7 +323,7 @@ export function LetterEditor({
                     className="font-display"
                     style={{ margin: 0, fontSize: '0.96rem', color: '#FFFFFF' }}
                   >
-                    Regalos de Mercado Libre
+                    Mis Regalos de Navidad
                   </h3>
                 </div>
                 <button
@@ -351,9 +351,8 @@ export function LetterEditor({
                     lineHeight: 1.48,
                   }}
                 >
-                  Pegá links de <strong style={{ color: '#F5E1A4' }}>Mercado Libre</strong>: se
-                  muestra solo la foto del producto como recorte navideño y el link se abre al
-                  tocar la imagen.
+                  Podés pegar un link de <strong style={{ color: '#F5E1A4' }}>Mercado Libre</strong>{' '}
+                  (corto o largo) para traer la foto sola, o cargar cualquier regalo a mano sin link.
                 </div>
               ) : (
                 <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'minmax(0, 1fr)' }}>

@@ -238,6 +238,37 @@ async function fetchPriceFromSearch(productQuery: string, country: string): Prom
 
 const DEFAULT_VERCEL_ML_PREVIEW_API = 'https://carta-papa-noel-navidad.vercel.app/api/ml-preview';
 
+function getPreviewApiBase(): string {
+  const customBase = (import.meta.env.VITE_ML_PREVIEW_API as string | undefined)?.trim();
+  const isLocalOrVercel =
+    window.location.hostname.endsWith('vercel.app') ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1';
+
+  return customBase
+    ? customBase.replace(/\/$/, '')
+    : isLocalOrVercel
+      ? '/api/ml-preview'
+      : DEFAULT_VERCEL_ML_PREVIEW_API;
+}
+
+export async function searchPhotosByTitle(productTitle: string): Promise<string[]> {
+  const q = productTitle.trim();
+  if (!q) return [];
+  try {
+    const endpoint = `${getPreviewApiBase()}?q=${encodeURIComponent(q)}`;
+    const res = await fetchWithTimeout(endpoint, { headers: { Accept: 'application/json' } }, 12000);
+    if (!res.ok) return [];
+    const data = (await res.json()) as { ok?: boolean; imageUrl?: string; candidateImages?: string[] };
+    if (!data.ok) return [];
+    const list = (data.candidateImages || []).filter((u) => isUsableProductImage(u));
+    if (list.length > 0) return list;
+    return isUsableProductImage(data.imageUrl) ? [data.imageUrl!] : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Calls our live Vercel /api/ml-preview serverless endpoint (works on BOTH Vercel and GitHub Pages via CORS!).
  */
@@ -248,19 +279,7 @@ async function fetchFromServerlessPreview(targetUrl: string): Promise<{
   priceHint: string;
   finalUrl: string;
 } | null> {
-  const customBase = (import.meta.env.VITE_ML_PREVIEW_API as string | undefined)?.trim();
-  const isLocalOrVercel =
-    window.location.hostname.endsWith('vercel.app') ||
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1';
-
-  const base = customBase
-    ? customBase.replace(/\/$/, '')
-    : isLocalOrVercel
-      ? '/api/ml-preview'
-      : DEFAULT_VERCEL_ML_PREVIEW_API;
-
-  const endpoint = `${base}?url=${encodeURIComponent(targetUrl)}`;
+  const endpoint = `${getPreviewApiBase()}?url=${encodeURIComponent(targetUrl)}`;
 
   try {
     const res = await fetchWithTimeout(endpoint, { headers: { Accept: 'application/json' } }, 14000);

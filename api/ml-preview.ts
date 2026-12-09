@@ -37,18 +37,41 @@ function normalizeWords(str: string): string[] {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
-    .filter((w) => w.length >= 2 && !['de', 'la', 'el', 'en', 'con', 'para', 'por', 'los', 'las', 'del', 'un', 'una'].includes(w));
+    .filter(
+      (w) =>
+        w.length >= 2 &&
+        !['de', 'la', 'el', 'en', 'con', 'para', 'por', 'los', 'las', 'del', 'un', 'una'].includes(w)
+    );
 }
 
 function titleCaseSpanish(input: string): string {
-  const minor = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'en', 'con', 'para', 'por', 'y', 'o', 'a', 'al']);
+  const minor = new Set([
+    'de',
+    'del',
+    'la',
+    'las',
+    'el',
+    'los',
+    'en',
+    'con',
+    'para',
+    'por',
+    'y',
+    'o',
+    'a',
+    'al',
+  ]);
   return input
     .split(/\s+/)
     .filter(Boolean)
     .map((word, idx) => {
       const clean = word.trim();
       if (/^[A-Z0-9]{2,6}$/.test(clean)) return clean;
-      if (/^(ps5|ps4|xbox|usb|led|rgb|hd|uhd|4k|5g|wifi|tv|pc|ssd|ram|gb|tb|ml|cm|mm|kg|lego|nerf)$/i.test(clean)) {
+      if (
+        /^(ps5|ps4|xbox|usb|led|rgb|hd|uhd|4k|5g|wifi|tv|pc|ssd|ram|gb|tb|nvme|m2|ml|cm|mm|kg|lego|nerf)$/i.test(
+          clean
+        )
+      ) {
         return clean.toUpperCase();
       }
       const lower = clean.toLowerCase();
@@ -58,32 +81,65 @@ function titleCaseSpanish(input: string): string {
     .join(' ');
 }
 
-function detectCountry(url: string): { name: string; mkt: string } {
+function detectCountry(url: string): { name: string; mkt: string; domain: string } {
   try {
     const host = new URL(url).hostname.toLowerCase();
-    if (host.endsWith('.com.mx')) return { name: 'mexico', mkt: 'es-MX' };
-    if (host.endsWith('.cl')) return { name: 'chile', mkt: 'es-CL' };
-    if (host.endsWith('.com.uy')) return { name: 'uruguay', mkt: 'es-UY' };
-    if (host.endsWith('.com.co')) return { name: 'colombia', mkt: 'es-CO' };
-    if (host.endsWith('.com.pe')) return { name: 'peru', mkt: 'es-PE' };
-    if (host.endsWith('.com.br')) return { name: 'brasil', mkt: 'pt-BR' };
+    if (host.endsWith('.com.mx')) return { name: 'mexico', mkt: 'es-MX', domain: 'mercadolibre.com.mx' };
+    if (host.endsWith('.cl')) return { name: 'chile', mkt: 'es-CL', domain: 'mercadolibre.cl' };
+    if (host.endsWith('.com.uy')) return { name: 'uruguay', mkt: 'es-UY', domain: 'mercadolibre.com.uy' };
+    if (host.endsWith('.com.co')) return { name: 'colombia', mkt: 'es-CO', domain: 'mercadolibre.com.co' };
+    if (host.endsWith('.com.pe')) return { name: 'peru', mkt: 'es-PE', domain: 'mercadolibre.com.pe' };
+    if (host.endsWith('.com.br')) return { name: 'brasil', mkt: 'pt-BR', domain: 'mercadolivre.com.br' };
   } catch {
     // ignore
   }
-  return { name: 'argentina', mkt: 'es-AR' };
+  return { name: 'argentina', mkt: 'es-AR', domain: 'mercadolibre.com.ar' };
 }
 
-function parseSlugAndId(urlStr: string): { titleGuess: string; itemId: string } {
+/**
+ * Cleans long Mercado Libre desktop URLs (removing #polycard_client=... and tracking query params)
+ * and extracts both catalog ID (/p/MLA...) and seller item ID (wid=MLA... / pdp_filters=item_id:MLA...).
+ */
+function parseMercadoLibreDetails(urlStr: string): {
+  cleanUrl: string;
+  articuloUrl: string;
+  titleGuess: string;
+  itemId: string;
+} {
+  let cleanUrl = urlStr;
+  let articuloUrl = '';
   let titleGuess = '';
   let itemId = '';
+
   try {
     const u = new URL(urlStr);
     const go = u.searchParams.get('go');
     const eff = go && isValidHttpUrl(go) ? new URL(go) : u;
-    const p = decodeURIComponent(eff.pathname);
+    const isML = /(^|\.)(mercadolibre|mercadolivre)\./i.test(eff.hostname);
 
-    const idMatch = p.match(/\b(ML[A-Z]-?\d{6,14})\b/i);
-    if (idMatch) itemId = idMatch[1].replace('-', '').toUpperCase();
+    // Extract seller item_id from pdp_filters or wid in query/hash (e.g. wid=MLA4265884074)
+    const fullQueryAndHash = decodeURIComponent(`${eff.search} ${eff.hash}`);
+    const sellerIdMatch = fullQueryAndHash.match(/(?:item_id[:=]|wid=)(ML[A-Z]-?\d{6,14})/i);
+    if (sellerIdMatch?.[1]) {
+      const rawSellerId = sellerIdMatch[1].replace('-', '').toUpperCase();
+      const formatted = rawSellerId.replace(/^(ML[A-Z])(\d+)$/, '$1-$2');
+      const { domain } = detectCountry(eff.href);
+      articuloUrl = `https://articulo.${domain}/${formatted}`;
+      itemId = rawSellerId;
+    }
+
+    // Strip noisy hash/query for clean canonical ML URL
+    if (isML) {
+      cleanUrl = `${eff.origin}${eff.pathname}`;
+    } else {
+      cleanUrl = eff.href.split('#')[0];
+    }
+
+    const p = decodeURIComponent(eff.pathname);
+    if (!itemId) {
+      const idMatch = p.match(/\b(ML[A-Z]-?\d{6,14})\b/i);
+      if (idMatch) itemId = idMatch[1].replace('-', '').toUpperCase();
+    }
 
     const pMatch = p.match(/^\/([^/]+)\/p\/ML[A-Z]\d+/i);
     if (pMatch?.[1]) titleGuess = pMatch[1].replace(/-/g, ' ').trim();
@@ -95,7 +151,10 @@ function parseSlugAndId(urlStr: string): { titleGuess: string; itemId: string } 
   } catch {
     // ignore
   }
+
   return {
+    cleanUrl,
+    articuloUrl,
     titleGuess: titleGuess ? titleCaseSpanish(titleGuess) : '',
     itemId,
   };
@@ -185,7 +244,7 @@ function extractMeta(html: string) {
   return { title, imageUrl, priceHint };
 }
 
-async function fetchWithTimeout(url: string, init: RequestInit, ms = 8500): Promise<Response> {
+async function fetchWithTimeout(url: string, init: RequestInit, ms = 8000): Promise<Response> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -195,10 +254,6 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms = 8500): Prom
   }
 }
 
-/**
- * Fetches official Mercado Libre / studio product photos from Bing Images async HTML
- * and ranks them by exact keyword overlap + mlstatic.com priority!
- */
 async function lookupProductImages(
   productTitle: string,
   itemId: string,
@@ -239,15 +294,12 @@ async function lookupProductImages(
         const itemWords = new Set(normalizeWords(`${itemTitle} ${obj.purl || ''}`));
         let score = 0;
 
-        // Exact item ID match is a huge win
         if (itemId && ((obj.purl || '').toUpperCase().includes(itemId) || murl.toUpperCase().includes(itemId))) {
           score += 50;
         }
-        // Prefer official Mercado Libre CDN photos (http2.mlstatic.com)
         if (/mlstatic\.com/i.test(murl)) score += 12;
         if (/mercadolibre|mercadolivre/i.test(obj.purl || '')) score += 6;
 
-        // Keyword overlap with product title (heavily rewards first 3 core words like "juego", "mate", "sony", "ps5")
         queryWords.forEach((w, idx) => {
           if (itemWords.has(w)) {
             score += idx < 3 ? 6 : 3;
@@ -267,11 +319,17 @@ async function lookupProductImages(
       if (unique.length >= 6) break;
     }
 
-    const topTitle = scored[0]?.score >= 15 && scored[0].title ? scored[0].title : '';
+    // Only accept a Bing title if it's NOT truncated with "..."
+    const candidateTitle = scored[0]?.score >= 15 && scored[0].title ? scored[0].title : '';
+    const betterTitle =
+      candidateTitle && !candidateTitle.endsWith('...') && !candidateTitle.endsWith('…')
+        ? candidateTitle
+        : '';
+
     return {
       bestImage: unique[0] || '',
       candidates: unique,
-      betterTitle: topTitle,
+      betterTitle,
     };
   } catch {
     return { bestImage: '', candidates: [], betterTitle: '' };
@@ -309,12 +367,11 @@ async function lookupPrice(productTitle: string, country: { name: string; mkt: s
         const res = await fetchWithTimeout(
           u,
           { headers: { 'User-Agent': CHROME_UA, 'Accept-Language': `${country.mkt},es;q=0.9` } },
-          6000
+          5500
         );
         if (!res.ok) return '';
         const html = await res.text();
-        const plain = html.replace(/<[^>]+>/g, ' ');
-        return extractFirstPrice(plain);
+        return extractFirstPrice(html.replace(/<[^>]+>/g, ' '));
       } catch {
         return '';
       }
@@ -331,6 +388,30 @@ export async function OPTIONS() {
 export async function GET(request: Request) {
   const reqUrl = new URL(request.url);
   const target = (reqUrl.searchParams.get('url') || '').trim();
+  const manualQuery = (reqUrl.searchParams.get('q') || '').trim();
+
+  // Mode A: Manual product photo search by name (no Mercado Libre link required!)
+  if (!target && manualQuery) {
+    const imgRes = await lookupProductImages(manualQuery, '', 'es-AR');
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        title: manualQuery,
+        imageUrl: imgRes.bestImage,
+        candidateImages: imgRes.candidates,
+        priceHint: '',
+        finalUrl: '',
+      }),
+      {
+        status: 200,
+        headers: {
+          ...CORS_HEADERS,
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=300',
+        },
+      }
+    );
+  }
 
   if (!target || !isValidHttpUrl(target)) {
     return new Response(JSON.stringify({ ok: false, error: 'URL inválida' }), {
@@ -339,47 +420,54 @@ export async function GET(request: Request) {
     });
   }
 
+  const parsedOrig = parseMercadoLibreDetails(target);
   let title = '';
   let imageUrl = '';
   let candidateImages: string[] = [];
   let priceHint = '';
-  let finalUrl = target;
+  let finalUrl = parsedOrig.cleanUrl || target;
 
-  // Step 1: Direct fetch with WhatsApp User-Agent (resolves short links + grabs exact OG when allowed!)
-  try {
-    const upstream = await fetchWithTimeout(
-      target,
-      {
-        redirect: 'follow',
-        headers: {
-          'User-Agent': 'WhatsApp/2.24.6.77 A',
-          Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
-          'Accept-Language': 'es-AR,es;q=0.9',
+  // Step 1: Try WhatsApp UA on the clean canonical URL AND (if present) the articulo URL extracted from wid/item_id!
+  const fetchCandidates = Array.from(
+    new Set([parsedOrig.articuloUrl, parsedOrig.cleanUrl, target].filter(Boolean))
+  );
+
+  for (const candidateUrl of fetchCandidates) {
+    try {
+      const upstream = await fetchWithTimeout(
+        candidateUrl,
+        {
+          redirect: 'follow',
+          headers: {
+            'User-Agent': 'WhatsApp/2.24.6.77 A',
+            Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+            'Accept-Language': 'es-AR,es;q=0.9',
+          },
         },
-      },
-      6500
-    );
-    if (upstream.url) finalUrl = upstream.url;
-    const html = await upstream.text();
-    const meta = extractMeta(html);
-    if (meta.title) title = meta.title;
-    if (meta.imageUrl) {
-      imageUrl = meta.imageUrl;
-      candidateImages = [meta.imageUrl];
+        6000
+      );
+      if (upstream.url) finalUrl = upstream.url;
+      const html = await upstream.text();
+      const meta = extractMeta(html);
+      if (meta.title && !title) title = meta.title;
+      if (meta.imageUrl && !imageUrl) {
+        imageUrl = meta.imageUrl;
+        candidateImages = [meta.imageUrl];
+      }
+      if (meta.priceHint && !priceHint) priceHint = meta.priceHint;
+      if (imageUrl && title) break;
+    } catch {
+      // try next candidate URL
     }
-    if (meta.priceHint) priceHint = meta.priceHint;
-  } catch {
-    // proceed to search-backed resolution
   }
 
-  // Step 2: Recover full title & item ID from expanded URL slug (even if ML redirected to ?go=...)
-  const fromFinal = parseSlugAndId(finalUrl);
-  const fromOrig = parseSlugAndId(target);
-  const itemId = fromFinal.itemId || fromOrig.itemId;
-  const slugTitle = fromFinal.titleGuess || fromOrig.titleGuess;
+  // Step 2: Recover title & item ID from expanded URL slug (even if ML redirected to ?go=...)
+  const fromFinal = parseMercadoLibreDetails(finalUrl);
+  const itemId = fromFinal.itemId || parsedOrig.itemId;
+  const slugTitle = fromFinal.titleGuess || parsedOrig.titleGuess;
   if (!title && slugTitle) title = slugTitle;
 
-  // Step 3: If image or price missing (e.g. ML account-verification gate), fetch real mlstatic images + local price in parallel!
+  // Step 3: Fetch real mlstatic images + price if direct OG was gated
   const country = detectCountry(finalUrl || target);
   if (title && (!imageUrl || !priceHint)) {
     const [imgRes, priceRes] = await Promise.all([
@@ -397,7 +485,6 @@ export async function GET(request: Request) {
       priceHint = priceRes;
     }
     if (imgRes.betterTitle && (!title || title === slugTitle)) {
-      // Keep clean properly-accented title from ML listing when available
       if (normalizeWords(imgRes.betterTitle).length >= 2) {
         title = imgRes.betterTitle;
       }
