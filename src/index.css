@@ -36,6 +36,8 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  width: 100%;
+  max-width: 100%;
   background-color: var(--p-red);
   background-image:
     var(--paper-grain),
@@ -46,8 +48,14 @@ body {
   background-attachment: fixed;
   color: #ffffff;
   font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 ::-webkit-scrollbar {
@@ -76,25 +84,35 @@ body {
   position: relative;
   z-index: 2;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
-/* Hanging Navidad Esperanza Geometric Ornaments Garland */
+/* Hanging Navidad Esperanza Geometric Ornaments Garland (scrolls naturally at top so it never covers tabs) */
 .esperanza-garland {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 96px;
+  height: 92px;
   pointer-events: none;
-  z-index: 20;
+  z-index: 3;
   overflow: hidden;
 }
 
 .garland-svg {
   width: 100%;
-  height: 96px;
+  height: 92px;
   display: block;
   filter: drop-shadow(0 7px 14px rgba(62, 8, 6, 0.42));
+}
+
+@media (max-width: 680px) {
+  .esperanza-garland,
+  .garland-svg {
+    height: 62px;
+  }
 }
 
 .ornament-sway-1 {
@@ -178,6 +196,9 @@ body {
 
 .paper-stack {
   position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   filter: drop-shadow(0 16px 26px rgba(58, 9, 7, 0.44));
 }
 
@@ -185,7 +206,7 @@ body {
 .paper-stack::before {
   content: '';
   position: absolute;
-  inset: 2px -4px -5px 4px;
+  inset: 2px -2px -4px 2px;
   background-color: #f5e1a4;
   background-image: var(--paper-grain);
   clip-path: polygon(
@@ -194,7 +215,7 @@ body {
     74% 99.6%, 45% 99%, 19% 99.8%, 0.6% 98.6%,
     0.1% 66%, 0.7% 31%
   );
-  transform: rotate(-0.85deg);
+  transform: rotate(-0.65deg);
   z-index: 0;
   pointer-events: none;
 }
@@ -202,6 +223,9 @@ body {
 .festive-panel {
   position: relative;
   z-index: 1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   background-color: var(--p-emerald);
   background-image:
     var(--paper-grain),
@@ -213,6 +237,11 @@ body {
     0% 70%, 0.5% 34%
   );
   box-shadow: inset 0 0 0 2px rgba(245, 225, 164, 0.32);
+}
+
+.festive-panel > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Hand-stitched golden craft thread inside cardstock panels */
@@ -572,14 +601,18 @@ body {
   width: 100%;
   max-width: 1020px;
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: 30px;
   align-items: center;
 }
 
+.auth-shell > * {
+  min-width: 0;
+}
+
 @media (max-width: 880px) {
   .auth-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     max-width: 520px;
   }
 }
@@ -670,16 +703,16 @@ body {
    ========================================================================== */
 
 .top-nav {
-  position: sticky;
-  top: 0;
-  z-index: 25;
-  padding: 62px 14px 10px;
-  background: linear-gradient(180deg, rgba(155, 35, 30, 0.96) 0%, rgba(155, 35, 30, 0.84) 80%, rgba(155, 35, 30, 0) 100%);
+  position: relative;
+  z-index: 15;
+  padding: 66px 14px 10px;
 }
 
 .top-nav-wrap {
   max-width: 1380px;
   margin: 0 auto;
+  width: 100%;
+  min-width: 0;
   filter: drop-shadow(0 10px 18px rgba(64, 8, 6, 0.42));
 }
 
@@ -690,6 +723,8 @@ body {
   justify-content: space-between;
   gap: 10px 14px;
   padding: 11px 16px;
+  width: 100%;
+  min-width: 0;
   background-color: var(--p-emerald);
   background-image:
     var(--paper-grain),
@@ -711,44 +746,73 @@ body {
 
 @media (max-width: 680px) {
   .top-nav {
-    padding: 54px 12px 8px;
+    padding: 58px 10px 8px;
   }
   .top-nav-inner {
-    padding: 10px 12px;
-    gap: 9px;
+    padding: 10px 11px;
+    gap: 8px;
   }
   .nav-actions-row {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
-    gap: 7px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 6px;
   }
   .nav-actions-row .btn-gold,
   .nav-actions-row .btn-ruby,
   .nav-actions-row .btn-ghost {
-    padding: 9px 10px;
-    font-size: 0.78rem;
+    padding: 9px 8px;
+    font-size: 0.76rem;
+    min-width: 0;
   }
   .nav-actions-row .btn-gold {
-    padding-left: 18px;
+    padding-left: 16px;
   }
 }
 
 /* Editor Workspace Grid */
 .editor-workspace {
   max-width: 1380px;
+  width: 100%;
   margin: 0 auto;
   padding: 8px 16px 64px;
   display: grid;
-  grid-template-columns: minmax(340px, 500px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 500px) minmax(0, 1fr);
   gap: 28px;
   align-items: start;
 }
 
+.editor-workspace > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 1120px) {
   .editor-workspace {
-    grid-template-columns: 1fr;
-    padding: 4px 14px 56px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4px 12px 56px;
+    gap: 20px;
+  }
+}
+
+/* Responsive Wish Modal Preview Row */
+.wish-preview-grid {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  background: rgba(0, 44, 35, 0.58);
+  border: 1.5px dashed rgba(245, 225, 164, 0.44);
+}
+
+@media (max-width: 520px) {
+  .wish-preview-grid {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .wish-preview-grid > div:last-child {
+    width: 100%;
   }
 }
 
@@ -776,6 +840,9 @@ body {
 
 .parchment-outer {
   position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   filter: drop-shadow(0 22px 34px rgba(58, 9, 7, 0.52)) drop-shadow(0 0 28px rgba(245, 225, 164, 0.28));
 }
 
@@ -783,7 +850,7 @@ body {
 .parchment-outer::before {
   content: '';
   position: absolute;
-  inset: 3px -5px -6px 5px;
+  inset: 3px -2px -5px 2px;
   background: linear-gradient(135deg, #c9a452 0%, #fff6d8 32%, #c9a452 60%, #f5e1a4 100%);
   clip-path: polygon(
     0.7% 0.9%, 28% 0.1%, 63% 0.7%, 99.3% 0.3%,
@@ -791,7 +858,7 @@ body {
     71% 99.8%, 35% 99.2%, 0.6% 99.6%,
     0.1% 64%, 0.6% 29%
   );
-  transform: rotate(0.75deg);
+  transform: rotate(0.55deg);
   z-index: 0;
   pointer-events: none;
 }
@@ -884,8 +951,8 @@ body {
 /* Gift Gallery — Hand-Cut Polaroid Cutouts Taped onto the Letter! */
 .wishes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
-  gap: 22px 18px;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 22px 16px;
   margin-top: 20px;
 }
 

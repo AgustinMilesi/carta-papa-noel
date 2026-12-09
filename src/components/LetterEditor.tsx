@@ -257,26 +257,27 @@ export function LetterEditor({
 
           <section
             className="festive-panel"
-            style={{ padding: '22px 20px 24px', display: 'grid', gap: 20 }}
+            style={{ padding: '18px 15px 22px', display: 'grid', gap: 18, gridTemplateColumns: 'minmax(0, 1fr)' }}
           >
-            <EsperanzaMosaicRibbon height={26} />
+            <EsperanzaMosaicRibbon height={24} />
 
             {/* 1. SINGLE LETTER TEXTAREA WITH DISAPPEARING GREY EXAMPLE */}
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 8,
+                  flexWrap: 'wrap',
+                  gap: 6,
                   marginBottom: 10,
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <ScrollText size={18} style={{ color: '#F5E1A4' }} />
+                  <ScrollText size={18} style={{ color: '#F5E1A4', flexShrink: 0 }} />
                   <h3
                     className="font-display"
-                    style={{ margin: 0, fontSize: '1.02rem', color: '#FFFFFF' }}
+                    style={{ margin: 0, fontSize: '0.98rem', color: '#FFFFFF' }}
                   >
                     Tu Carta a Papá Noel
                   </h3>
@@ -289,7 +290,7 @@ export function LetterEditor({
               <div className="letter-sheet-wrapper">
                 <span
                   className="washi-tape washi-crimson"
-                  style={{ top: -10, left: 18, width: 64, height: 18, transform: 'rotate(-4deg)' }}
+                  style={{ top: -10, left: 16, width: 62, height: 17, transform: 'rotate(-4deg)' }}
                   aria-hidden="true"
                 />
                 <textarea
@@ -305,21 +306,22 @@ export function LetterEditor({
             </div>
 
             {/* 2. MERCADO LIBRE WISHES */}
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  flexWrap: 'wrap',
                   gap: 10,
                   marginBottom: 12,
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Gift size={18} style={{ color: '#F5E1A4' }} />
+                  <Gift size={18} style={{ color: '#F5E1A4', flexShrink: 0 }} />
                   <h3
                     className="font-display"
-                    style={{ margin: 0, fontSize: '1rem', color: '#FFFFFF' }}
+                    style={{ margin: 0, fontSize: '0.96rem', color: '#FFFFFF' }}
                   >
                     Regalos de Mercado Libre
                   </h3>
@@ -331,7 +333,7 @@ export function LetterEditor({
                     setEditingWish(null);
                     setWishModalOpen(true);
                   }}
-                  style={{ padding: '8px 14px 8px 20px', fontSize: '0.8rem' }}
+                  style={{ padding: '8px 13px 8px 19px', fontSize: '0.78rem' }}
                 >
                   <Plus size={15} />
                   <span>Agregar Regalo</span>
@@ -354,15 +356,18 @@ export function LetterEditor({
                   tocar la imagen.
                 </div>
               ) : (
-                <div style={{ display: 'grid', gap: 9 }}>
+                <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'minmax(0, 1fr)' }}>
                   {letter.wishes.map((w, idx) => (
                     <div
                       key={w.id}
                       style={{
                         display: 'flex',
+                        flexWrap: 'wrap',
                         alignItems: 'center',
                         gap: 10,
-                        padding: '8px 10px',
+                        padding: '9px 10px',
+                        width: '100%',
+                        minWidth: 0,
                         backgroundColor: '#FFF9EC',
                         color: '#361712',
                         clipPath:
@@ -372,8 +377,8 @@ export function LetterEditor({
                     >
                       <div
                         style={{
-                          width: 44,
-                          height: 44,
+                          width: 46,
+                          height: 46,
                           overflow: 'hidden',
                           flexShrink: 0,
                           background: '#ffffff',
@@ -394,31 +399,42 @@ export function LetterEditor({
                         )}
                       </div>
 
-                      <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ minWidth: 0, flex: '1 1 140px' }}>
                         <div
                           style={{
                             fontWeight: 800,
                             fontSize: '0.82rem',
-                            color: '#361712',
-                            whiteSpace: 'nowrap',
+                            color: '#16100E',
+                            lineHeight: 1.25,
+                            overflowWrap: 'anywhere',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
                             overflow: 'hidden',
-                            textOverflow: 'ellipsis',
                           }}
                         >
                           {w.title}
                         </div>
-                        <div style={{ fontSize: '0.71rem', color: '#006853', fontWeight: 600 }}>
-                          {w.note ? w.note : 'Link oculto en la foto ✓'}
+                        <div
+                          style={{
+                            fontSize: '0.72rem',
+                            color: '#006853',
+                            fontWeight: 700,
+                            marginTop: 2,
+                            overflowWrap: 'anywhere',
+                          }}
+                        >
+                          {[w.priceHint, w.note || 'Link oculto en la foto ✓'].filter(Boolean).join(' · ')}
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginLeft: 'auto' }}>
                         <button
                           type="button"
                           className="btn-ghost"
                           onClick={() => handleMoveWish(idx, -1)}
                           disabled={idx === 0}
-                          style={{ padding: '5px 6px' }}
+                          style={{ padding: '6px 7px' }}
                           title="Subir"
                         >
                           <ArrowUp size={13} />
@@ -428,7 +444,7 @@ export function LetterEditor({
                           className="btn-ghost"
                           onClick={() => handleMoveWish(idx, 1)}
                           disabled={idx === letter.wishes.length - 1}
-                          style={{ padding: '5px 6px' }}
+                          style={{ padding: '6px 7px' }}
                           title="Bajar"
                         >
                           <ArrowDown size={13} />
@@ -440,7 +456,7 @@ export function LetterEditor({
                             setEditingWish(w);
                             setWishModalOpen(true);
                           }}
-                          style={{ padding: '5px 7px' }}
+                          style={{ padding: '6px 8px' }}
                           title="Editar regalo"
                         >
                           <Pencil size={13} />
@@ -449,7 +465,7 @@ export function LetterEditor({
                           type="button"
                           className="btn-ghost"
                           onClick={() => handleDeleteWish(w.id)}
-                          style={{ padding: '5px 7px', color: '#9B231E' }}
+                          style={{ padding: '6px 8px', color: '#9B231E' }}
                           title="Quitar regalo"
                         >
                           <Trash2 size={13} />
@@ -466,13 +482,14 @@ export function LetterEditor({
               style={{
                 display: 'grid',
                 gap: 12,
+                minWidth: 0,
                 paddingTop: 12,
                 borderTop: '1px dashed rgba(245, 225, 164, 0.34)',
               }}
             >
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <div className="festive-label">Papel de la Carta</div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 7 }}>
                   {PAPER_OPTIONS.map((opt) => {
                     const active = letter.paper_style === opt.id;
                     return (
@@ -481,8 +498,9 @@ export function LetterEditor({
                         type="button"
                         onClick={() => updateField('paper_style', opt.id)}
                         style={{
-                          padding: '8px 6px',
+                          padding: '8px 4px',
                           border: 'none',
+                          minWidth: 0,
                           background: active ? '#E1251B' : '#FFF9EC',
                           color: active ? '#FFFFFF' : '#361712',
                           cursor: 'pointer',
@@ -490,7 +508,7 @@ export function LetterEditor({
                           flexDirection: 'column',
                           alignItems: 'center',
                           gap: 5,
-                          fontSize: '0.72rem',
+                          fontSize: '0.68rem',
                           fontWeight: 800,
                           clipPath:
                             'polygon(3% 4%, 97% 0%, 100% 94%, 95% 100%, 2% 96%, 0% 8%)',
@@ -499,22 +517,22 @@ export function LetterEditor({
                       >
                         <span
                           style={{
-                            width: 32,
-                            height: 16,
+                            width: 28,
+                            height: 15,
                             background: opt.swatch,
                             border: '1px solid #C9A452',
                           }}
                         />
-                        <span>{opt.label}</span>
+                        <span style={{ textAlign: 'center', lineHeight: 1.15 }}>{opt.label}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <div className="festive-label">Sello de Lacre</div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
                   {SEAL_OPTIONS.map((seal) => {
                     const active = letter.seal_style === seal.id;
                     return (
@@ -523,8 +541,9 @@ export function LetterEditor({
                         type="button"
                         onClick={() => updateField('seal_style', seal.id)}
                         style={{
-                          padding: '7px 4px',
+                          padding: '7px 3px',
                           border: 'none',
+                          minWidth: 0,
                           background: active ? '#E1251B' : '#FFF9EC',
                           color: active ? '#FFFFFF' : '#361712',
                           cursor: 'pointer',
@@ -532,14 +551,14 @@ export function LetterEditor({
                           flexDirection: 'column',
                           alignItems: 'center',
                           gap: 3,
-                          fontSize: '0.68rem',
+                          fontSize: '0.66rem',
                           fontWeight: 800,
                           clipPath:
                             'polygon(4% 2%, 96% 4%, 100% 96%, 94% 100%, 3% 97%, 0% 6%)',
                           filter: 'drop-shadow(0 3px 6px rgba(0, 38, 30, 0.28))',
                         }}
                       >
-                        <WaxSeal style={seal.id} size={38} />
+                        <WaxSeal style={seal.id} size={34} />
                         <span>{seal.subtitle}</span>
                       </button>
                     );

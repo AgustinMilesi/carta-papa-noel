@@ -337,17 +337,7 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
             )}
 
             {/* Step 2: Auto-filled Product Preview Card + Photo Picker */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '132px minmax(0, 1fr)',
-                gap: 14,
-                alignItems: 'start',
-                padding: 13,
-                background: 'rgba(0, 44, 35, 0.58)',
-                border: '1.5px dashed rgba(245, 225, 164, 0.44)',
-              }}
-            >
+            <div className="wish-preview-grid">
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -356,8 +346,8 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
                 onDragLeave={() => setIsDraggingImg(false)}
                 onDrop={handleDropImage}
                 style={{
-                  width: 132,
-                  height: 132,
+                  width: 124,
+                  height: 124,
                   overflow: 'hidden',
                   background: '#ffffff',
                   border: isDraggingImg ? '2.5px dashed #E1251B' : '2px solid #C9A452',
@@ -409,7 +399,7 @@ export function WishModal({ initialWish, onClose, onSave }: WishModalProps) {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                   <div>
                     <label className="festive-label" htmlFor="wish-price">
                       Precio aprox.
